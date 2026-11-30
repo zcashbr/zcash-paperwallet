@@ -1,9 +1,9 @@
 use std::error::Error;
 use serde::{Serialize, Deserialize};
-use std::fs;
 use std::io::Write;
 
 use crate::paper::PaperWallet;
+use crate::secure_file::create_secret_file;
 
 #[derive(Serialize, Deserialize)]
 struct JsonPaperWallet {
@@ -34,9 +34,11 @@ pub fn generate_and_save_json(wallets: &Vec<PaperWallet>, exclude: Option<Vec<St
         }
     }).collect();
         
-    let json_string = serde_json::to_string_pretty(&json_wallets).expect("Failed to serialize wallets");
-    let mut file = fs::File::create(filename)?;
+    let json_string = serde_json::to_string_pretty(&json_wallets)?;
+    // Holds the mnemonic in clear text: see secure_file.
+    let mut file = create_secret_file(filename)?;
     file.write_all(json_string.as_bytes())?;
+    file.sync_all()?;
 
     Ok(filename.to_string())
-} 
+}

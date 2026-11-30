@@ -3,7 +3,7 @@ import WalletCard from './WalletCard';
 import { FAKE_WALLET } from '../test-utils/fakeWallet';
 import { installFakeCanvas } from '../test-utils/fakeCanvas';
 
-jest.mock('qrcode', () => ({
+vi.mock('qrcode', () => ({
   __esModule: true,
   default: { toCanvas: () => {} },
 }));

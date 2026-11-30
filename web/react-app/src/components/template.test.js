@@ -1,10 +1,7 @@
 // Each test gets a fresh copy of the module, which keeps the loaded image.
-function freshModule() {
-  let loaded;
-  jest.isolateModules(() => {
-    loaded = require('./template');
-  });
-  return loaded;
+async function freshModule() {
+  vi.resetModules();
+  return import('./template');
 }
 
 const RealImage = global.Image;
@@ -31,7 +28,7 @@ afterEach(() => {
 
 test('asks for the template once and hands the same image to every caller', async () => {
   installImage('onload');
-  const { loadTemplate, TEMPLATE_URL } = freshModule();
+  const { loadTemplate, TEMPLATE_URL } = await freshModule();
 
   const first = await loadTemplate();
   const second = await loadTemplate();
@@ -46,7 +43,7 @@ test('asks for the template once and hands the same image to every caller', asyn
 // moment a wallet is made.
 test('reports a template that did not load, and never asks for it again', async () => {
   installImage('onerror');
-  const { loadTemplate } = freshModule();
+  const { loadTemplate } = await freshModule();
 
   await expect(loadTemplate()).rejects.toThrow(/did not load/);
   await expect(loadTemplate()).rejects.toThrow(/did not load/);
@@ -56,18 +53,18 @@ test('reports a template that did not load, and never asks for it again', async 
 
 // A request that never answers must not leave the wallet waiting for good.
 test('gives up on a template that takes too long, and stays given up', async () => {
-  jest.useFakeTimers();
+  vi.useFakeTimers();
   try {
     installImage('never');
-    const { loadTemplate, TEMPLATE_TIMEOUT_MS } = freshModule();
+    const { loadTemplate, TEMPLATE_TIMEOUT_MS } = await freshModule();
 
     const outcome = loadTemplate().then(
       () => 'loaded',
       (error) => error.message
     );
-    jest.advanceTimersByTime(TEMPLATE_TIMEOUT_MS - 1);
+    vi.advanceTimersByTime(TEMPLATE_TIMEOUT_MS - 1);
     await Promise.resolve();
-    jest.advanceTimersByTime(1);
+    vi.advanceTimersByTime(1);
     expect(await outcome).toMatch(/did not load/);
 
     // An answer that comes after that changes nothing.
@@ -75,6 +72,6 @@ test('gives up on a template that takes too long, and stays given up', async () 
     await expect(loadTemplate()).rejects.toThrow(/did not load/);
     expect(created).toHaveLength(1);
   } finally {
-    jest.useRealTimers();
+    vi.useRealTimers();
   }
 });

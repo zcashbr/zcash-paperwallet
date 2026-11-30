@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
 import WalletCard from "./WalletCard";
 import { loadTemplate } from "./template";
@@ -100,7 +100,7 @@ const WalletCardImg = ({ wallet, showSeed = false }) => {
         if (cancelled) return;
         assetsRef.current = { bgImage, ufvkQrCanvas, addrQrCanvas };
         setAssetsReady(true);
-      } catch (error) {
+      } catch {
         if (!cancelled) setFailed(true);
       }
     };

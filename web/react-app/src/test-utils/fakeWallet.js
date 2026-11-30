@@ -25,7 +25,7 @@ export const CONSOLE_METHODS = [
 // Replaces every console method with a silent spy and returns the spies.
 export function spyOnConsole() {
   return CONSOLE_METHODS.map((method) =>
-    jest.spyOn(console, method).mockImplementation(() => {})
+    vi.spyOn(console, method).mockImplementation(() => {})
   );
 }
 
@@ -33,7 +33,7 @@ function asText(value) {
   if (typeof value === 'string') return value;
   try {
     return JSON.stringify(value) || String(value);
-  } catch (error) {
+  } catch {
     return String(value);
   }
 }

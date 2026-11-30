@@ -9,8 +9,8 @@ import {
 
 // The real collector listens to pointer movement on window. Here a button
 // stands in for "the user finished moving the mouse".
-jest.mock('../components/EntropyCollector', () => {
-  const React = require('react');
+vi.mock('../components/EntropyCollector', async () => {
+  const React = await import('react');
   return {
     __esModule: true,
     default: ({ onEntropyCollected }) =>
@@ -23,8 +23,8 @@ jest.mock('../components/EntropyCollector', () => {
 });
 
 // The image card draws on a canvas, which jsdom does not implement.
-jest.mock('../components/WalletCardImg', () => {
-  const React = require('react');
+vi.mock('../components/WalletCardImg', async () => {
+  const React = await import('react');
   return {
     __esModule: true,
     default: ({ showSeed }) =>
@@ -36,7 +36,7 @@ jest.mock('../components/WalletCardImg', () => {
 });
 
 function fakeWasm() {
-  return { generate_wallet_with_salt: jest.fn(() => FAKE_WALLET) };
+  return { generate_wallet_with_salt: vi.fn(() => FAKE_WALLET) };
 }
 
 async function generateFirstWallet(wasm) {
@@ -227,4 +227,67 @@ test('the first wallet starts hidden even after a stray print event', async () =
   await userEvent.click(await screen.findByLabelText('Text only'));
 
   expect(pageText()).not.toContain(FAKE_WALLET.seed);
+});
+
+// What the generator hands back when it fails: placeholders, not a wallet.
+const PLACEHOLDER_WALLET = Object.freeze({
+  seed: 'Error: Could not retrieve seed',
+  address: 'Error: No unified address',
+  ufvk: 'Error: No UFVK',
+  birthday: 0,
+});
+
+test('a generator that returns placeholders makes no wallet and says so', async () => {
+  const wasm = { generate_wallet_with_salt: vi.fn(() => PLACEHOLDER_WALLET) };
+  render(<Home wasm={wasm} />);
+  await userEvent.click(screen.getByText('finish collecting'));
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(/no wallet was made/i);
+  expect(screen.queryByTestId('wallet-img')).not.toBeInTheDocument();
+  expect(pageText()).not.toContain(PLACEHOLDER_WALLET.address);
+  // A fresh collector, for another try.
+  expect(screen.getByText('finish collecting')).toBeInTheDocument();
+});
+
+test('a generator that throws makes no wallet, says so, and logs nothing', async () => {
+  const spies = spyOnConsole();
+  const wasm = {
+    generate_wallet_with_salt: vi.fn(() => {
+      throw new Error('unreachable');
+    }),
+  };
+  render(<Home wasm={wasm} />);
+  await userEvent.click(screen.getByText('finish collecting'));
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(/no wallet was made/i);
+  expect(screen.queryByTestId('wallet-img')).not.toBeInTheDocument();
+  expect(spies.flatMap((spy) => spy.mock.calls)).toEqual([]);
+});
+
+test('the warning goes once a wallet is made', async () => {
+  const wasm = {
+    generate_wallet_with_salt: vi
+      .fn(() => FAKE_WALLET)
+      .mockReturnValueOnce(PLACEHOLDER_WALLET),
+  };
+  render(<Home wasm={wasm} />);
+  await userEvent.click(screen.getByText('finish collecting'));
+  await screen.findByRole('alert');
+
+  await userEvent.click(screen.getByText('finish collecting'));
+  await screen.findByTestId('wallet-img');
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+});
+
+test('an extra wallet that fails leaves the wallets that are there', async () => {
+  const wasm = fakeWasm();
+  await generateFirstWallet(wasm);
+  wasm.generate_wallet_with_salt.mockImplementation(() => {
+    throw new Error('unreachable');
+  });
+
+  await userEvent.click(screen.getByText('Add New Wallet'));
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(/no wallet was made/i);
+  expect(screen.getAllByTestId('wallet-img')).toHaveLength(1);
 });

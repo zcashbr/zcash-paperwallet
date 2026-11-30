@@ -1,6 +1,5 @@
 use printpdf::*;
 use textwrap::wrap;
-use std::fs::File;
 use std::io::BufWriter;
 use std::error::Error;
 
@@ -8,6 +7,15 @@ use qrcode::QrCode;
 use qrcode::types::Color;
 
 use crate::paper::PaperWallet;
+use crate::secure_file::create_secret_file;
+
+// Printed where a QR code of the phrase used to be. The web cards say the same.
+const NO_SEED_QR_NOTE: [&str; 4] = [
+    "No QR code here,",
+    "on purpose.",
+    "Never photograph",
+    "or scan these words.",
+];
 
 pub fn generate_and_save_pdf(wallets: &Vec<PaperWallet>, exclude: Option<Vec<String>>, include_birthday: bool, filename: &str) -> Result<String, Box<dyn Error>> {
     let (doc, page1, layer1) = PdfDocument::new("Zcash Paper Wallet", Mm(210.0), Mm(297.0), "Layer 1");    
@@ -52,12 +60,10 @@ pub fn generate_and_save_pdf(wallets: &Vec<PaperWallet>, exclude: Option<Vec<Str
         pos = pos + 1;        
     }
     
-    doc.save(
-        &mut BufWriter::new(
-            File::create(filename)
-            .map_err(|_| "An error occoured while saving the PDF file.")?
-        )
-    )?;
+    // Holds the mnemonic in clear text: see secure_file.
+    let file = create_secret_file(filename)
+        .map_err(|error| format!("could not create {filename}: {error}"))?;
+    doc.save(&mut BufWriter::new(file))?;
     Ok(filename.to_string())
 }
 
@@ -94,8 +100,12 @@ fn add_ufvk_to_page(current_layer: &PdfLayerReference, font: &IndirectFontRef, f
 fn add_seed_to_page(current_layer: &PdfLayerReference, font: &IndirectFontRef, font_bold: &IndirectFontRef, seed: &str, ua: String, birthday: Option<u32>) {   
     let ypos = 99.0 - 12.0;
    
-    let (scaledimg, finalsize) = qrcode_scaled(seed, 13);
-    add_qrcode_image_to_page(current_layer, &scaledimg, finalsize, Mm(135.0), Mm(ypos-65.0));
+    // No QR code for the phrase: a QR is made to be photographed, and the
+    // phrase must only exist as words on the paper.
+    for (i, line) in NO_SEED_QR_NOTE.iter().enumerate() {
+        let y_position = ypos - 20.0 - (i as f32 * 6.0);
+        current_layer.use_text(*line, 12.0, Mm(135.0), Mm(y_position), font_bold);
+    }
 
     current_layer.use_text("Mnemonic phrase", 14.0, Mm(10.0), Mm(ypos), &font_bold);
     

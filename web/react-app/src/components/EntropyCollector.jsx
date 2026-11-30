@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import "./EntropyCollector.css";
 
 const ENTROPY_SIZE = 512;

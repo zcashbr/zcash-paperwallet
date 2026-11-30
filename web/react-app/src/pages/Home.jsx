@@ -5,6 +5,31 @@ import WalletCardImg from "../components/WalletCardImg";
 import EntropyCollector from "../components/EntropyCollector";
 import "./styles.css";
 
+export const GENERATION_FAILED =
+  "The wallet could not be generated. No wallet was made. Try again, or reload the page.";
+
+const WORD = /^[a-z]+$/;
+
+// What a wallet from the generator looks like. Anything else is not shown
+// and not printed: on failure the generator hands back placeholder strings
+// ("Error: ...") and a birthday of 0, which looked like a wallet on screen.
+export function isUsableWallet(wallet) {
+  if (!wallet || typeof wallet !== "object") return false;
+  const { seed, address, ufvk, birthday } = wallet;
+  if (typeof seed !== "string") return false;
+  const words = seed.split(" ");
+  return (
+    words.length === 24 &&
+    words.every((word) => WORD.test(word)) &&
+    typeof address === "string" &&
+    /^u1[0-9a-z]+$/.test(address) &&
+    typeof ufvk === "string" &&
+    /^uview1[0-9a-z]+$/.test(ufvk) &&
+    Number.isSafeInteger(birthday) &&
+    birthday > 0
+  );
+}
+
 function Home({ wasm }) {
   const [wallets, setWallets] = useState([]);
   const [userEntropy, setUserEntropy] = useState([]);
@@ -16,6 +41,9 @@ function Home({ wasm }) {
   const showSeed = seedVisible || printing;
   // Set by beforeprint: tells the Print button whether a print job began.
   const printJobStarted = useRef(false);
+  const [generationFailed, setGenerationFailed] = useState(false);
+  // A new value gives a fresh entropy collector, for another try.
+  const [collectorRun, setCollectorRun] = useState(0);
 
   // Every path that takes the phrase off the screen goes through here.
   const hideSeed = () => {
@@ -43,20 +71,42 @@ function Home({ wasm }) {
     };
   }, []);
 
-const handleEntropyCollected = (entropy) => {
+  // A wallet, or null when the generator failed or returned something else.
+  const generate = (entropy) => {
+    try {
+      const wallet = wasm.generate_wallet_with_salt(entropy);
+      return isUsableWallet(wallet) ? wallet : null;
+    } catch {
+      // A panic in the WASM lands here. Nothing is logged: see QRCodeGenerator.
+      return null;
+    }
+  };
+
+  const handleEntropyCollected = (entropy) => {
     // A wallet is never born with its phrase on screen.
     hideSeed();
+    // Use the argument: userEntropy is only set once a wallet exists.
+    const wallet = generate(entropy);
+    if (!wallet) {
+      // The collector said "Generating wallet..." and would stay that way.
+      setGenerationFailed(true);
+      setCollectorRun((run) => run + 1);
+      return;
+    }
+    setGenerationFailed(false);
     setUserEntropy(entropy);
-    // Use the argument: the state set above only updates on the next render,
-    // so reading userEntropy here would still give the empty initial value.
-    const wallet = wasm.generate_wallet_with_salt(entropy);
     setWallets([wallet]);
   };
 
   const addNewWallet = () => {
     // Nobody asked to see the phrase of the wallet that is about to exist.
     hideSeed();
-    const wallet = wasm.generate_wallet_with_salt(userEntropy);
+    const wallet = generate(userEntropy);
+    if (!wallet) {
+      setGenerationFailed(true);
+      return;
+    }
+    setGenerationFailed(false);
     setWallets((prev) => [...prev, wallet]);
   };
 
@@ -67,7 +117,7 @@ const handleEntropyCollected = (entropy) => {
     flushSync(() => setPrinting(true));
     try {
       window.print();
-    } catch (error) {
+    } catch {
       // No printing here. Falls through to take the phrase back off.
     }
     // Where window.print() does nothing (an in-app browser, for example) no
@@ -83,7 +133,14 @@ const handleEntropyCollected = (entropy) => {
 
   return (
     <div className="home">
-      {wallets.length === 0 && <EntropyCollector onEntropyCollected={handleEntropyCollected} />}
+      {generationFailed && (
+        <p className="seed-note" role="alert">
+          {GENERATION_FAILED}
+        </p>
+      )}
+      {wallets.length === 0 && (
+        <EntropyCollector key={collectorRun} onEntropyCollected={handleEntropyCollected} />
+      )}
       {wallets.length > 0 && (
       <>
         <div className="buttons">

@@ -5,9 +5,9 @@ import WalletCardImg from './WalletCardImg';
 import { FAKE_WALLET } from '../test-utils/fakeWallet';
 import { installFakeCanvas } from '../test-utils/fakeCanvas';
 
-jest.mock('qrcode', () => ({
+vi.mock('qrcode', () => ({
   __esModule: true,
-  default: { toCanvas: jest.fn() },
+  default: { toCanvas: vi.fn() },
 }));
 
 // The second argument of QRCode.toCanvas is the encoded data.

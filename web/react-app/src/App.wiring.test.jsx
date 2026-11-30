@@ -5,15 +5,15 @@ import App from './App';
 // pointer and a length, so a Uint8Array passed to them is read as an empty
 // slice and the collected entropy is dropped without any error. The page
 // must get the typed wrapper that web.js exports by name.
-jest.mock('./wasm/web', () => ({
+vi.mock('./wasm/web', () => ({
   __esModule: true,
   default: () =>
     Promise.resolve({ generate_wallet_with_salt: () => ({ from: 'raw export' }) }),
   generate_wallet_with_salt: () => ({ from: 'typed wrapper' }),
 }));
 
-jest.mock('./pages/Home', () => {
-  const React = require('react');
+vi.mock('./pages/Home', async () => {
+  const React = await import('react');
   return {
     __esModule: true,
     default: ({ wasm }) =>

@@ -4,12 +4,12 @@ import { SEED_HIDDEN_TEXT } from './WalletCard';
 import { FAKE_WALLET } from '../test-utils/fakeWallet';
 
 // A slow connection: the template is still on its way when the wallet is made.
-jest.mock('./template', () => ({
+vi.mock('./template', () => ({
   __esModule: true,
   loadTemplate: () => new Promise(() => {}),
 }));
 
-jest.mock('qrcode', () => ({
+vi.mock('qrcode', () => ({
   __esModule: true,
   default: { toCanvas: () => Promise.resolve() },
 }));

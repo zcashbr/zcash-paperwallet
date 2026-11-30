@@ -1,129 +1,119 @@
-# GitHub Actions workflow configuration file
+# Builds the CLI for each platform and publishes it, with checksums and a
+# signed build provenance, on the release of the tag that was pushed.
+#
+# Every action is pinned to a commit: a tag can be moved to other code, a
+# commit cannot. Dependabot (.github/dependabot.yml) proposes the updates.
 
 name: Build and Release
 
 on:
   push:
     tags:
-      - "v*.*.*" # Trigger the workflow when a tag matching the pattern v*.*.* is pushed
+      - "v*.*.*"
+
+# Nothing by default; each job asks for what it needs.
+permissions: {}
 
 jobs:
   build:
-    runs-on: ${{ matrix.os }} # Define the operating system on which the job runs
+    name: Build ${{ matrix.asset }}
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
     strategy:
+      fail-fast: true
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest] # Define the operating system matrix
-        arch: [x86_64] # Define the architecture matrix
-
+        include:
+          - os: ubuntu-24.04
+            asset: zcash-paperwallet-linux-x86_64
+            exe: zcash-paperwallet
+          # macos-latest is Apple Silicon: the old workflow named that build x86_64.
+          - os: macos-15
+            asset: zcash-paperwallet-macos-arm64
+            exe: zcash-paperwallet
+          # The last Intel image GitHub offers, supported until August 2027.
+          - os: macos-15-intel
+            asset: zcash-paperwallet-macos-x86_64
+            exe: zcash-paperwallet
+          - os: windows-2025
+            asset: zcash-paperwallet-windows-x86_64.exe
+            exe: zcash-paperwallet.exe
+    defaults:
+      run:
+        shell: bash
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v2 # Check out the repository code
-
-      - name: Set up Rust
-        uses: actions-rs/toolchain@v1 # Set up the Rust toolchain
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          toolchain: stable # Use the stable Rust toolchain
-          profile: minimal # Use the minimal configuration file
-          override: true # Override any existing Rust toolchain settings
+          persist-credentials: false
 
-      - name: Build project
-        run: cargo build --release # Build the release version of the project
+      # The toolchain pinned in rust-toolchain.toml, not "stable": the old
+      # "override: true" replaced the pin for the whole build.
+      - name: Install the pinned Rust toolchain
+        run: |
+          channel="$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)"
+          test -n "$channel"
+          rustup toolchain install "$channel" --profile minimal
+          rustc --version
 
-      # Upload build artifacts for Linux x86_64 platform
-      - name: Upload artifact (Linux)
-        if: matrix.os == 'ubuntu-latest' && matrix.arch == 'x86_64'
-        uses: actions/upload-artifact@v4
+      - name: Test the library
+        run: cargo test -p paperwallet_lib --locked
+
+      - name: Build
+        run: cargo build --release --locked -p zcash-paperwallet
+
+      - name: Name the binary
+        env:
+          ASSET: ${{ matrix.asset }}
+          EXE: ${{ matrix.exe }}
+        run: |
+          mkdir dist
+          cp "target/release/$EXE" "dist/$ASSET"
+
+      - name: Upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: zcash-paperwallet
-          path: target/release/zcash-paperwallet
-
-      # Upload build artifacts for macOS x86_64 platform
-      - name: Upload artifact (macOS)
-        if: matrix.os == 'macos-latest' && matrix.arch == 'x86_64'
-        uses: actions/upload-artifact@v4
-        with:
-          name: zcash-paperwallet-macos
-          path: target/release/zcash-paperwallet
-
-      # Upload build artifacts for Windows x86_64 platform
-      - name: Upload artifact (Windows)
-        if: matrix.os == 'windows-latest' && matrix.arch == 'x86_64'
-        uses: actions/upload-artifact@v4
-        with:
-          name: zcash-paperwallet.exe
-          path: target/release/zcash-paperwallet.exe   
+          name: ${{ matrix.asset }}
+          path: dist/${{ matrix.asset }}
+          if-no-files-found: error
+          retention-days: 7
 
   release:
-    runs-on: ubuntu-latest # Define the job to run on Ubuntu
-    needs: build # Depends on the build job
-
+    name: Publish
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write      # create the release
+      id-token: write      # sign the provenance
+      attestations: write  # store it
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v2 # Check out the repository code
-
-      # Download build artifacts for Linux x86_64 platform
-      - name: Download artifact (Linux-x86_64)
-        uses: actions/download-artifact@v4
+      - name: Download the binaries
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: zcash-paperwallet
-          path: artifacts/ubuntu
+          path: dist
+          merge-multiple: true
 
-      # Download build artifacts for macOS x86_64 platform
-      - name: Download artifact (macOS-x86_64)
-        uses: actions/download-artifact@v4
+      - name: Checksums
+        working-directory: dist
+        run: |
+          sha256sum -- * > SHA256SUMS
+          cat SHA256SUMS
+
+      # Anyone can then check a binary with:
+      #   gh attestation verify <file> --repo <owner>/<repo>
+      - name: Build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
-          name: zcash-paperwallet-macos
-          path: artifacts/macos
+          subject-path: dist/zcash-paperwallet-*
 
-      # Download build artifacts for Windows x86_64 platform
-      - name: Download artifact (Windows-x86_64)
-        uses: actions/download-artifact@v4
-        with:
-          name: zcash-paperwallet.exe
-          path: artifacts/windows
-
-      - name: Create release
-        id: create_release
-        uses: actions/create-release@v1 # Create a GitHub release
+      # gh is on the runner. The archived create-release and
+      # upload-release-asset actions are no longer maintained.
+      - name: Create the release
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }} # Authenticate using GitHub token
-        with:
-          tag_name: ${{ github.ref }} # Use the pushed tag name
-          release_name: Release ${{ github.ref }} # Use the pushed tag name as the release name
-          body: |
-            Github actions release            
-          draft: false # Whether it's a draft
-          prerelease: false # Whether it's a prerelease
-
-      # Upload Linux x86_64 build artifact to the release page
-      - name: Upload Linux x86_64 artifact
-        uses: actions/upload-release-asset@v1
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }} # Authenticate using GitHub token
-        with:
-          upload_url: ${{ steps.create_release.outputs.upload_url }} # Use the upload URL generated by the create release step
-          asset_path: artifacts/ubuntu/zcash-paperwallet # Path of the file to upload
-          asset_name: zcash-paperwallet-x86_64 # Name of the file to upload
-          asset_content_type: application/octet-stream # File content type
-
-      # Upload macOS x86_64 build artifact to the release page
-      - name: Upload macOS x86_64 artifact
-        uses: actions/upload-release-asset@v1
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }} # Authenticate using GitHub token
-        with:
-          upload_url: ${{ steps.create_release.outputs.upload_url }} # Use the upload URL generated by the create release step
-          asset_path: artifacts/macos/zcash-paperwallet # Path of the file to upload
-          asset_name: zcash-paperwallet-macos-x86_64 # Name of the file to upload
-          asset_content_type: application/octet-stream # File content type
-
-      # Upload Windows x86_64 build artifact to the release page
-      - name: Upload Windows x86_64 artifact
-        uses: actions/upload-release-asset@v1
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }} # Authenticate using GitHub token
-        with:
-          upload_url: ${{ steps.create_release.outputs.upload_url }} # Use the upload URL generated by the create release step
-          asset_path: artifacts/windows/zcash-paperwallet.exe # Path of the file to upload
-          asset_name: zcash-paperwallet-windows-x86_64.exe # Name of the file to upload
-          asset_content_type: application/octet-stream # File content type
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --verify-tag \
+            --title "$GITHUB_REF_NAME" \
+            --notes "Check a download against SHA256SUMS, and its provenance with: gh attestation verify <file> --repo $GITHUB_REPOSITORY"

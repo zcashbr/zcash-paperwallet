@@ -7,6 +7,15 @@ use paperwallet_lib::json::generate_and_save_json;
 use clap::Parser;
 use rayon::prelude::*;
 
+/// More than this in one run is a typo, and every wallet stays in memory.
+const MAX_WALLETS: usize = 1_000;
+
+/// Prints an error on stderr and stops with a failure exit code.
+fn exit_with(message: &str) -> ! {
+    eprintln!("Error: {message}");
+    std::process::exit(1);
+}
+
 #[derive(Parser, Debug)]
 #[command(author, version, about)]
 /// Modern Zcash Paper Wallet generator with Unified Address support
@@ -36,10 +45,10 @@ fn main() {
     let args = Args::parse();
 
     // Get the number of wallets to generate
-    let num_wallets = match args.num_wallets {
-        None => 1, // Default to 1 if none is provided
-        Some(num) => num        
-    }; 
+    let num_wallets = args.num_wallets.unwrap_or(1);
+    if num_wallets == 0 || num_wallets > MAX_WALLETS {
+        exit_with(&format!("--num-wallets must be between 1 and {MAX_WALLETS}. You provided {num_wallets}."));
+    }
 
     // Retrieve the network argument, defaulting to "main" if not provided
     let network = match args.network.as_deref() {
@@ -47,8 +56,7 @@ fn main() {
         Some("main") => "main".to_string(),
         Some("test") => "test".to_string(),
         Some(invalid) => {
-            eprintln!("Error: The --network argument must be either 'main' or 'test'. You provided '{}'", invalid);
-            std::process::exit(1);
+            exit_with(&format!("The --network argument must be either 'main' or 'test'. You provided '{invalid}'."))
         }
     };     
 
@@ -60,46 +68,42 @@ fn main() {
         let mut excluded_shielded_receiver = 0;
         for exclude in excludes {
             if !valid_exclude.contains(&exclude.as_str()) {
-                println!("Error: Invalid exclude value '{}'. Valid values are: {}.", exclude, valid_exclude.join(", "));
-                std::process::exit(1);
+                exit_with(&format!("Invalid exclude value '{}'. Valid values are: {}.", exclude, valid_exclude.join(", ")));
             }
             if exclude == "sapling" || exclude == "orchard" {
                 excluded_shielded_receiver += 1;
             }
         }
         if excluded_shielded_receiver > 1 {
-            println!("Error creating wallet: at least 1 shielded receiver must be included (sapling or orchard)");
-            std::process::exit(1);
-        }        
+            exit_with("at least 1 shielded receiver must be included (sapling or orchard).");
+        }
     }
 
     // Use a parallel iterator to generate the wallets
     let wallets: Vec<PaperWallet> = (0..num_wallets)
         .into_par_iter()
         .map(|_| {
-            PaperWallet::new(&network, None, None).unwrap_or_else(|e| {
-                println!("Error creating wallet: {:?}", e);
-                std::process::exit(1);
-            })
+            PaperWallet::new(&network, None, None)
+                .unwrap_or_else(|e| exit_with(&format!("could not create a wallet: {e}")))
         })
         .collect();
     
     if let Some(filename) = &args.filename {
         let path = Path::new(filename);
-        match path.extension().and_then(|ext| ext.to_str()) {
-            Some("pdf") => {
-                match generate_and_save_pdf(&wallets, args.exclude, args.birthday, filename) {
-                    Ok(f) => println!("PDF file saved: {}", f),
-                    _ => println!("Error saving the PDF file to disk.")
-                };
-            },
-            Some("json") => {
-                match generate_and_save_json(&wallets, args.exclude, args.pubkey, filename) {
-                    Ok(f) => println!("JSON file saved: {}", f),
-                    _=> println!("Error saving the JSON file to disk.")
-                };
-            },
-            _ => println!("Output format not supported.")
+        let saved = match path.extension().and_then(|ext| ext.to_str()) {
+            Some("pdf") => generate_and_save_pdf(&wallets, args.exclude, args.birthday, filename),
+            Some("json") => generate_and_save_json(&wallets, args.exclude, args.pubkey, filename),
+            _ => exit_with("output format not supported. Use a .pdf or .json file name."),
+        };
+        match saved {
+            Ok(f) => {
+                println!("File saved: {f}");
+                eprintln!(
+                    "Warning: {f} holds the recovery phrase in clear text. Keep it out of synced \
+                     and shared folders, print it, check the paper, then delete the file."
+                );
+            }
+            Err(e) => exit_with(&format!("{filename} was not saved: {e}")),
         }
     }
     else {

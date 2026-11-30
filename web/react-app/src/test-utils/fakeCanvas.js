@@ -4,15 +4,15 @@
 
 export function installFakeCanvas() {
   const ctx = {
-    drawImage: jest.fn(),
-    fillText: jest.fn(),
-    clearRect: jest.fn(),
-    save: jest.fn(),
-    restore: jest.fn(),
+    drawImage: vi.fn(),
+    fillText: vi.fn(),
+    clearRect: vi.fn(),
+    save: vi.fn(),
+    restore: vi.fn(),
     font: '',
     fillStyle: '',
   };
-  jest
+  vi
     .spyOn(HTMLCanvasElement.prototype, 'getContext')
     .mockImplementation(() => ctx);
 

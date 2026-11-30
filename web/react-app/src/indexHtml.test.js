@@ -1,7 +1,8 @@
-import { readFileSync } from 'fs';
-import path from 'path';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 
-const html = readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
+// Vite keeps the page template at the root of the app, next to src/.
+const html = readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const page = new DOMParser().parseFromString(html, 'text/html');
 
 // A browser that translates a page sends its text to a translation service.

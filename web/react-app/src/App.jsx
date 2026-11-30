@@ -20,7 +20,7 @@ function App() {
     const loadWasm = async () => {
       try {
         await initWasm();
-      } catch (error) {
+      } catch {
         // An old browser that refuses WebAssembly under the page's security
         // policy, or a .wasm file that did not arrive. Say so: the page used
         // to stay on "Loading..." for good.

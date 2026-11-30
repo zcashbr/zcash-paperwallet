@@ -1,0 +1,92 @@
+# Runs the suites the repo already has, on every push and pull request.
+# Until now nothing ran them: the header, console-leak and checkpoint tests
+# only counted when someone remembered to run them by hand.
+
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rust:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install the pinned Rust toolchain
+        run: |
+          channel="$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)"
+          rustup toolchain install "$channel" --profile minimal --component clippy
+
+      # lib.rs and web/src/lib.rs deny printing and dbg!: only clippy enforces it.
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets --locked
+
+      - name: Tests
+        run: cargo test -p paperwallet_lib -p zcash-paperwallet --locked
+
+      # Reports the Orchard advisory of 2026 (CVE-2026-54496) until the Zcash
+      # crates are moved past it. Then remove continue-on-error.
+      - name: cargo audit
+        continue-on-error: true
+        run: |
+          cargo install cargo-audit --locked
+          cargo audit
+
+  web:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: web/react-app
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: web/react-app/.nvmrc
+          cache: npm
+          cache-dependency-path: web/react-app/package-lock.json
+
+      # --ignore-scripts: no install script of a dependency runs on CI.
+      - run: npm ci --ignore-scripts
+      - run: npm run lint
+      - run: npm run test:ci
+      - run: npm run test:scripts
+
+      # Every dependency, build tools included: the move to Vite left none
+      # with a known advisory, and a new one stops the build.
+      - name: Audit the dependencies
+        run: npm audit --audit-level=moderate
+
+      - run: npm run build
+
+      - name: End-to-end tests
+        env:
+          PW_CHANNEL: chromium
+        run: |
+          npx playwright install --with-deps chromium
+          npm run test:e2e
+
+  scripts:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: build-wasm.sh, against its stubs
+        run: bash scripts/build-wasm.test.sh
+      - name: shellcheck
+        run: shellcheck scripts/build-wasm.sh deploy/deploy.sh

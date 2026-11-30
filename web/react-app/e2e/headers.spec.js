@@ -95,6 +95,17 @@ test('the bundle has no inline script or style for the policy to block', () => {
   expect(html).not.toMatch(/\sstyle="/i);
 });
 
+// The page fetches the WASM, and connect-src 'self' refuses a data: URL, so
+// the build must ship it as a file (see assetsInlineLimit in vite.config.mjs).
+test('the WASM ships as a file of its own in /static', () => {
+  const dir = path.resolve(__dirname, '..', 'build', 'static');
+  const files = fs.readdirSync(dir);
+  expect(files.filter((name) => name.endsWith('.wasm'))).toHaveLength(1);
+  for (const name of files.filter((file) => file.endsWith('.js'))) {
+    expect(fs.readFileSync(path.join(dir, name), 'utf8')).not.toContain('data:application/wasm');
+  }
+});
+
 test('the whole flow runs under the policy without a single violation', async ({ page }) => {
   const consoleErrors = [];
   page.on('console', (message) => {
@@ -147,4 +158,91 @@ test('the policy is enforced: inline script and outside requests are blocked', a
   const seen = (await violations(page)).join('\n');
   expect(seen).toMatch(/script-src/);
   expect(seen).toMatch(/connect-src https:\/\/example\.com/);
+});
+
+// --- The VPS -----------------------------------------------------------------
+
+// On the VPS nginx answers, and it reads none of the vercel.json files. Its
+// headers come from one snippet that every block with headers includes.
+const NGINX_DIR = path.resolve(__dirname, '..', '..', '..', 'deploy', 'nginx');
+const SNIPPET = 'paperwallet-security-headers.conf';
+const INCLUDE = new RegExp(`^\\s*include\\s+\\S*${SNIPPET.replace(/\./g, '\\.')};`, 'm');
+
+const withoutComments = (text) => text.replace(/#.*$/gm, '');
+
+function nginxHeaders(file) {
+  const found = {};
+  const text = withoutComments(fs.readFileSync(file, 'utf8'));
+  for (const [, key, value] of text.matchAll(/^\s*add_header\s+([A-Za-z-]+)\s+"([^"]*)"\s+always;/gm)) {
+    found[key.toLowerCase()] = value;
+  }
+  return found;
+}
+
+// The blocks of a config whose head matches `head`, each with the text that
+// is its own: the blocks nested in it are taken out.
+function blocks(text, head) {
+  const found = [];
+  const opener = new RegExp(`\\b${head}[^{;]*\\{`, 'g');
+  let match;
+  while ((match = opener.exec(text))) {
+    let depth = 1;
+    let at = opener.lastIndex;
+    while (depth > 0 && at < text.length) {
+      if (text[at] === '{') depth += 1;
+      if (text[at] === '}') depth -= 1;
+      at += 1;
+    }
+    let own = text.slice(opener.lastIndex, at - 1);
+    for (let before = ''; before !== own; ) {
+      before = own;
+      own = own.replace(/\{[^{}]*\}/g, '');
+    }
+    found.push({ head: match[0], own });
+  }
+  return found;
+}
+
+test('the nginx snippet sends the same headers as vercel.json, plus HSTS', () => {
+  const headers = nginxHeaders(path.join(NGINX_DIR, SNIPPET));
+  const { 'strict-transport-security': hsts, ...rest } = headers;
+
+  expect(rest).toEqual(EXPECTED);
+  expect(hsts).toMatch(/^max-age=([3-9][0-9]{7}|[1-9][0-9]{8,})(;|$)/);
+});
+
+// An add_header in a block drops every add_header it would have inherited,
+// so a block with one of its own must include the snippet again.
+test('every nginx block with a header of its own includes the snippet', () => {
+  const site = withoutComments(fs.readFileSync(path.join(NGINX_DIR, 'paperwallet.conf'), 'utf8'));
+
+  const tls = blocks(site, 'server').filter(({ own }) => /listen\s+[^;]*443/.test(own));
+  expect(tls).toHaveLength(1);
+  expect(tls[0].own).toMatch(INCLUDE);
+
+  const locations = blocks(site, 'location').filter(({ own }) => /\badd_header\b/.test(own));
+  expect(locations.length).toBeGreaterThan(0);
+  for (const { head, own } of locations) {
+    expect(own, head).toMatch(INCLUDE);
+  }
+});
+
+// --- The test server ----------------------------------------------------------
+
+test('a malformed path is a 400, and the test server keeps running', async ({ request }) => {
+  expect((await request.get('/%E0%A4%A')).status()).toBe(400);
+  expect((await request.get('/about')).status()).toBe(200);
+});
+
+// "/x/build-probe" starts with "/x/build": a prefix check let it through.
+test('the test server serves nothing from a folder next to the build', async ({ request }) => {
+  const sibling = path.resolve(__dirname, '..', 'build-probe-e2e');
+  fs.mkdirSync(sibling, { recursive: true });
+  fs.writeFileSync(path.join(sibling, 'secret.txt'), 'outside the build');
+  try {
+    const response = await request.get('/..%2fbuild-probe-e2e%2fsecret.txt');
+    expect(await response.text()).not.toContain('outside the build');
+  } finally {
+    fs.rmSync(sibling, { recursive: true, force: true });
+  }
 });

@@ -1,4 +1,3 @@
-import React from "react";
 import "./WalletCard.css";
 import QRCodeGenerator from "./QRCodeGenerator";
 

@@ -1,15 +1,17 @@
 import { render, screen } from '@testing-library/react';
 import App from './App';
 
-const mockTemplateRequests = [];
+// vi.mock runs before anything else in this file, so the list it fills is
+// made with vi.hoisted.
+const { mockTemplateRequests } = vi.hoisted(() => ({ mockTemplateRequests: [] }));
 
-jest.mock('./wasm/web', () => ({
+vi.mock('./wasm/web', () => ({
   __esModule: true,
   default: () => Promise.resolve({}),
   generate_wallet_with_salt: () => ({}),
 }));
 
-jest.mock('./components/template', () => ({
+vi.mock('./components/template', () => ({
   __esModule: true,
   loadTemplate: () => {
     mockTemplateRequests.push('requested');

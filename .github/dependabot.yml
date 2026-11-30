@@ -1,0 +1,23 @@
+# Weekly update proposals for the three places dependencies are pinned.
+# Each one arrives as a pull request, so CI runs on it before it is merged.
+version: 2
+updates:
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+
+  - package-ecosystem: npm
+    directory: /web/react-app
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      testing:
+        patterns: ["@testing-library/*", "@playwright/test"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

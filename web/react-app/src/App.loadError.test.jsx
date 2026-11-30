@@ -3,7 +3,7 @@ import App from './App';
 
 // An old browser that refuses WebAssembly under the page's security policy,
 // or a .wasm file that did not arrive.
-jest.mock('./wasm/web', () => ({
+vi.mock('./wasm/web', () => ({
   __esModule: true,
   default: () => Promise.reject(new Error('WebAssembly.instantiate(): refused')),
   generate_wallet_with_salt: () => ({}),

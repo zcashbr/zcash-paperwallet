@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import QRCode from "qrcode";
 
 const QRCodeGenerator = ({ data, scale = 5 }) => {

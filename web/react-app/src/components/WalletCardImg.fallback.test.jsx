@@ -4,12 +4,12 @@ import { SEED_HIDDEN_TEXT } from './WalletCard';
 import { FAKE_WALLET } from '../test-utils/fakeWallet';
 
 // Someone who switched the network off before the template arrived.
-jest.mock('./template', () => ({
+vi.mock('./template', () => ({
   __esModule: true,
   loadTemplate: () => Promise.reject(new Error('the wallet template image did not load')),
 }));
 
-jest.mock('qrcode', () => ({
+vi.mock('qrcode', () => ({
   __esModule: true,
   default: { toCanvas: () => Promise.resolve() },
 }));
