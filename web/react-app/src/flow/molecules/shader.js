@@ -136,10 +136,17 @@ export function createRenderer(canvas) {
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     },
     lost: () => gl.isContextLost(),
-    // Gives the graphics memory back at once, not at the next collection.
+    // Frees what this renderer made, and leaves the context alive: the same
+    // canvas can be drawn on again. React mounts twice in development
+    // (StrictMode), and a canvas asks for its context only once: a context
+    // lost here would come back lost, and the page would show no molecules.
     destroy() {
-      const lose = gl.getExtension("WEBGL_lose_context");
-      if (lose) lose.loseContext();
+      if (gl.isContextLost()) return;
+      gl.useProgram(null);
+      gl.deleteBuffer(buffer);
+      gl.deleteProgram(program);
+      gl.deleteShader(vertex);
+      gl.deleteShader(fragment);
     },
   };
 }

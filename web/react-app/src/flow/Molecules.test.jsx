@@ -1,6 +1,7 @@
 // jsdom draws no WebGL: this is the page in a browser without it, such as
 // the Tor Browser at its safest level. The drawing itself is tested end to
 // end, in Chrome (e2e/motion.spec.js).
+import { StrictMode } from 'react';
 import { render } from '@testing-library/react';
 import Molecules from './Molecules';
 import { FRAGMENT, webglAvailable } from './molecules/shader';
@@ -37,4 +38,51 @@ test('without WebGL a shield asked for is made at once', () => {
 // graphics card. The mark is drawn as a distance field instead.
 test('the shader reads no texture', () => {
   expect(FRAGMENT).not.toMatch(/texture|sampler/);
+});
+
+// A stand-in for a browser's WebGL: every call works, until the context is
+// lost; then, as in a browser, shaders no longer compile. A canvas gives the
+// same context every time it is asked.
+function fakeWebGL() {
+  const state = { lost: false };
+  const lose = { loseContext: () => (state.lost = true) };
+  const gl = new Proxy(
+    {
+      isContextLost: () => state.lost,
+      getExtension: (name) => (name === 'WEBGL_lose_context' ? lose : null),
+      getShaderParameter: () => !state.lost,
+      getProgramParameter: () => !state.lost,
+      createShader: () => ({}),
+      createProgram: () => ({}),
+      createBuffer: () => ({}),
+      getAttribLocation: () => 0,
+      getUniformLocation: () => ({}),
+    },
+    { get: (target, name) => (name in target ? target[name] : typeof name === 'string' && /^[A-Z_0-9]+$/.test(name) ? 0 : () => {}) }
+  );
+  return { gl, state };
+}
+
+// React mounts twice in development (StrictMode). The first mount's cleanup
+// must leave the canvas drawable: it used to lose the context, and the page,
+// in `npm run dev`, showed the still shield instead of the molecules.
+test('mounted twice, as in development, the molecules are still drawn', () => {
+  const { gl, state } = fakeWebGL();
+  window.WebGLRenderingContext = function WebGLRenderingContext() {};
+  const getContext = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation((kind) => (kind === 'webgl' ? gl : null));
+  const onDrawing = vi.fn();
+  try {
+    const { container, unmount } = render(
+      <StrictMode>
+        <Molecules stage={{ current: null }} progress={0} forming={false} onFormed={() => {}} onDrawing={onDrawing} />
+      </StrictMode>
+    );
+    expect(state.lost).toBe(false);
+    expect(onDrawing).toHaveBeenLastCalledWith(true);
+    expect(container.querySelector('canvas')).not.toHaveClass('is-off');
+    unmount();
+  } finally {
+    getContext.mockRestore();
+    delete window.WebGLRenderingContext;
+  }
 });
