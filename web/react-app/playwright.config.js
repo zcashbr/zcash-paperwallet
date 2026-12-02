@@ -1,8 +1,8 @@
 // End-to-end tests run against the production bundle in ./build.
 // Run `npm run build` first, then `npm run test:e2e`.
+// Port 4173, or PW_PORT if that one is taken: `PW_PORT=4273 npm run test:e2e`.
 const { defineConfig } = require('@playwright/test');
-
-const PORT = 4173;
+const { ORIGIN, PORT } = require('./e2e/origin');
 
 module.exports = defineConfig({
   testDir: './e2e',
@@ -11,7 +11,7 @@ module.exports = defineConfig({
   workers: 1,
   reporter: 'list',
   use: {
-    baseURL: `http://127.0.0.1:${PORT}`,
+    baseURL: ORIGIN,
     // System Chrome by default, so no browser download is needed.
     // Set PW_CHANNEL=chromium to use Playwright's own build instead.
     channel: process.env.PW_CHANNEL || 'chrome',
@@ -19,7 +19,7 @@ module.exports = defineConfig({
   },
   webServer: {
     command: 'node e2e/serve.js',
-    url: `http://127.0.0.1:${PORT}`,
+    url: ORIGIN,
     env: { PORT: String(PORT) },
     reuseExistingServer: false,
   },

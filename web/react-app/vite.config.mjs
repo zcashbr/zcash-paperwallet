@@ -11,12 +11,12 @@ export default defineConfig({
     outDir: 'build',
     assetsDir: 'static',
     emptyOutDir: true,
-    // Create React App inlined images up to 10 000 bytes, and the trail dot
-    // depends on it: as a file, it was fetched on the first pointer move,
-    // after the page had loaded (see EntropyCollector.css).
-    // The WASM is never inlined, whatever its size: the page fetches it, and
-    // the CSP (connect-src 'self') refuses a fetch of a data: URL.
-    assetsInlineLimit: (file, content) => !file.endsWith('.wasm') && content.length < 10000,
+    // Small images go into the bundle as data: URLs, which img-src allows,
+    // as Create React App did up to 10 000 bytes. Nothing else is inlined,
+    // whatever its size: the CSP refuses a font from a data: URL (font-src
+    // 'self') and a fetch of one (connect-src 'self', the WASM).
+    assetsInlineLimit: (file, content) =>
+      /\.(png|jpe?g|gif|webp|svg)$/i.test(file) && content.length < 10000,
     sourcemap: false,
   },
 

@@ -23,7 +23,9 @@ pub fn generate_wallet_from_entropy(entropy: &[u8]) -> JsValue {
     let (seed_phrase, ua, ufvk, birthday) = match wallet {
         Ok(w) => {
             let seed = w.get_seed_phrase().to_string();
-            let ua = w.get_unified_address(vec![]);
+            // The Ironwood address: the Orchard receiver alone, 106
+            // characters. See PaperWallet::get_ironwood_address.
+            let ua = w.get_ironwood_address();
             let ufvk = w.get_ufvk();
             let birth = w.get_estimated_birthday();
             (seed, ua, ufvk, birth)

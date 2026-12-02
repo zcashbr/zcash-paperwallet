@@ -1,0 +1,915 @@
+/* The page: one dark bench with two sides.
+   Left, the counter: the title, the instruction and the action of the
+   current step. Right, the molecules and the shield before there is a
+   wallet, then the sheet.
+   Only the current step is on screen. */
+
+:root {
+  color-scheme: dark;
+}
+html {
+  background: var(--bg);
+  scrollbar-color: #3A372F var(--bg);
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 400 16px/1.6 var(--f-ui);
+  -webkit-font-smoothing: antialiased;
+  caret-color: var(--gold);
+}
+
+.pw,
+.pw *,
+.pw *::before,
+.pw *::after {
+  box-sizing: border-box;
+}
+/* :where keeps these at zero weight, so any class below overrides them */
+:where(.pw) :where(h1, h2, h3, h4, p, ol, ul, figure) {
+  margin: 0;
+}
+:where(.pw) :where(h1, h2) {
+  font-weight: 600;
+  text-wrap: balance;
+}
+.pw ::selection {
+  background: var(--gold);
+  color: var(--on-gold);
+}
+.pw [hidden] {
+  display: none !important;
+}
+.pw button,
+.pw a {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.pw a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
+.pw :focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+.pw .mono {
+  font-family: var(--f-mono);
+  font-variant-numeric: tabular-nums;
+}
+.pw .sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.pw .wrap {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding-inline: max(24px, env(safe-area-inset-left, 0px)) max(24px, env(safe-area-inset-right, 0px));
+}
+.pw .skip {
+  position: absolute;
+  left: 16px;
+  top: -64px;
+  z-index: 40;
+  background: var(--gold);
+  color: var(--on-gold);
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.pw .skip:focus {
+  top: 8px;
+}
+
+/* ---------- top: the mark, the four steps, the language ---------- */
+.pw .nav {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: rgba(15, 14, 12, 0.84);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--line);
+}
+.pw .nav .wrap {
+  height: var(--nav);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+.pw .brand {
+  display: flex;
+  align-items: center;
+  text-decoration: none;
+  flex: none;
+}
+.pw .brand img {
+  display: block;
+  height: 38px;
+  width: auto;
+}
+.pw .brand .mark {
+  display: none;
+  height: 26px;
+}
+.pw .rail {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  font-size: 13px;
+  color: var(--muted);
+}
+.pw .rail li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.pw .rail li + li::before {
+  content: "";
+  width: 28px;
+  height: 1px;
+  background: var(--line-2);
+  margin-inline: 12px;
+}
+.pw .rail b {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font: 600 12px/1 var(--f-ui);
+  border: 1px solid var(--line-2);
+  color: var(--muted);
+}
+.pw .rail .is-done b {
+  border-color: transparent;
+  background: rgba(244, 183, 40, 0.18);
+  color: var(--gold);
+}
+.pw .rail .is-done + li::before {
+  background: rgba(244, 183, 40, 0.55);
+}
+.pw .rail .is-current {
+  color: var(--text);
+}
+.pw .rail .is-current b {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: var(--on-gold);
+}
+.pw .lang {
+  appearance: none;
+  -webkit-appearance: none;
+  font: 400 13px/1 var(--f-ui);
+  color: var(--text);
+  height: 36px;
+  width: 66px;
+  padding: 0 28px 0 12px;
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  cursor: pointer;
+  text-overflow: ellipsis;
+  background-color: transparent;
+  background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%),
+    linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+  background-position: calc(100% - 15px) 15px, calc(100% - 10px) 15px;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+}
+.pw .lang:hover {
+  border-color: rgba(237, 230, 214, 0.4);
+}
+.pw .lang option {
+  background: var(--surface);
+  color: var(--text);
+}
+
+/* ---------- the bench ---------- */
+.pw main {
+  position: relative;
+  z-index: 1;
+}
+.pw .hero {
+  min-height: calc(100svh - var(--nav));
+  padding-block: 48px 104px;
+}
+.pw .hero .wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 420px) minmax(0, 1fr);
+  gap: 64px;
+  align-items: start;
+}
+.pw .desk {
+  position: sticky;
+  top: calc(var(--nav) + 40px);
+}
+.pw main[data-step="0"] .desk,
+.pw main[data-step="1"] .desk,
+.pw main.hand-open .desk {
+  position: static;
+}
+.pw main[data-step="0"] .desk,
+.pw main[data-step="1"] .desk {
+  align-self: center;
+}
+.pw .step h1 {
+  font-size: clamp(38px, 4.7vw, 62px);
+  line-height: 1.04;
+  letter-spacing: -0.035em;
+}
+/* Each screen has one title, the title of its step. */
+.pw .step h1.h-step {
+  font-size: clamp(30px, 3.2vw, 40px);
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+.pw .step h1:focus {
+  outline: none;
+}
+.pw .lead {
+  margin-top: 16px;
+  font-size: 18px;
+  line-height: 1.5;
+  color: var(--muted);
+  max-width: 30em;
+}
+.pw .note {
+  margin-top: 14px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.pw .note.check {
+  color: var(--text);
+}
+.pw .alert {
+  margin-top: 18px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--danger);
+}
+
+/* preparation: four cares, ruled like a ledger. Only the network line is
+   live, because it is the only one the page can check. */
+.pw .prep {
+  list-style: none;
+  margin: 30px 0 0;
+  padding: 0;
+  max-width: 27em;
+  border-top: 1px solid var(--line-2);
+}
+.pw .prep li {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 14px;
+  min-height: 54px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 16px;
+  line-height: 1.35;
+}
+.pw .prep li > span {
+  text-wrap: balance;
+}
+.pw .prep svg {
+  display: block;
+  width: 24px;
+  height: 24px;
+  color: var(--muted);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: color 0.3s;
+}
+.pw .prep .cut {
+  stroke: var(--bg);
+  stroke-width: 4.5;
+}
+.pw .netstate {
+  font-style: normal;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--muted);
+  white-space: nowrap;
+  transition: color 0.3s;
+}
+.pw .netstate i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--gold);
+  animation: pw-wait 1.8s ease-in-out infinite;
+  transition: background-color 0.3s;
+}
+.pw .prep-net.is-off .netstate,
+.pw .prep-net.is-off svg {
+  color: var(--ok);
+}
+.pw .prep-net.is-off .netstate i {
+  background: var(--ok);
+  animation: none;
+}
+@keyframes pw-wait {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+/* generate: the meter */
+.pw .mix {
+  margin-top: 32px;
+}
+.pw .bar {
+  height: 6px;
+  border-radius: 6px;
+  background: rgba(237, 230, 214, 0.14);
+  overflow: hidden;
+}
+/* the fill is an SVG so that its width can be an attribute: the page's
+   security policy allows no inline style */
+.pw .bar svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.pw .bar rect {
+  fill: var(--gold);
+  transition: width 0.12s linear;
+}
+.pw .mix-row {
+  margin-top: 10px;
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.pw .mix-row .mono {
+  color: var(--text);
+  font-size: 14px;
+}
+.pw .nudge {
+  margin-top: 34px;
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--muted);
+  max-width: 32em;
+}
+.pw .nudge i {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--gold);
+  transform: translateY(-1px);
+}
+.pw .nudge.is-off i {
+  background: var(--ok);
+}
+
+/* actions */
+.pw .actions {
+  margin-top: 28px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 14px;
+  align-items: center;
+}
+.pw .btn {
+  font: 600 16px/1 var(--f-ui);
+  letter-spacing: -0.005em;
+  min-height: 48px;
+  padding: 0 22px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.15s, border-color 0.15s, transform 0.15s var(--ease);
+}
+.pw .btn:active {
+  transform: translateY(1px);
+}
+.pw .btn-gold {
+  background: var(--gold);
+  color: var(--on-gold);
+}
+.pw .btn-gold:hover {
+  background: var(--gold-hi);
+}
+.pw .btn-gold:active {
+  background: var(--gold-lo);
+}
+.pw .btn-ghost {
+  background: rgba(15, 14, 12, 0.6);
+  color: var(--text);
+  border-color: var(--line-2);
+}
+.pw .btn-ghost:hover {
+  background: var(--raised);
+  border-color: rgba(237, 230, 214, 0.4);
+}
+.pw .seg {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+.pw .seg button {
+  font: 400 14px/1 var(--f-ui);
+  min-height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.pw .seg button[aria-pressed="true"] {
+  background: var(--raised);
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--line-2);
+}
+.pw .more {
+  margin-top: 26px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 26px;
+}
+.pw .tlink {
+  font: 400 15px/1.3 var(--f-ui);
+  min-height: 44px;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--gold);
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: rgba(244, 183, 40, 0.4);
+  text-underline-offset: 0.25em;
+}
+.pw .tlink:hover {
+  text-decoration-color: var(--gold);
+}
+/* step 4: after sealing, another wallet can be made; one at a time */
+.pw .next {
+  margin-top: 26px;
+  padding-top: 22px;
+  border-top: 1px solid var(--line);
+}
+.pw .next .note {
+  margin-top: 12px;
+}
+
+/* copy by hand: the list exists only while it is open */
+.pw .handwrap {
+  margin-top: 18px;
+}
+.pw .warn {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--danger);
+}
+.pw .handcopy {
+  margin-top: 12px;
+  padding: 14px 16px;
+  list-style: none;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: repeat(12, auto);
+  grid-auto-flow: column;
+  gap: 0 22px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.pw .handcopy li {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 4px 0;
+  font-size: 17px;
+  font-weight: 600;
+  border-bottom: 1px solid var(--line);
+}
+.pw .handcopy li:nth-child(12n) {
+  border-bottom: 0;
+}
+.pw .handcopy li span {
+  font: 500 12px/1 var(--f-mono);
+  color: var(--muted);
+  width: 20px;
+}
+.pw .handwrap .btn {
+  margin-top: 14px;
+}
+
+/* check: three words */
+.pw .verify {
+  margin-top: 26px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.pw .verify label {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.pw .verify input {
+  width: 100%;
+  height: 48px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line-2);
+  background: var(--surface);
+  color: var(--text);
+  font: 400 16px/1 var(--f-ui);
+}
+.pw .verify input:hover {
+  border-color: rgba(237, 230, 214, 0.4);
+}
+.pw .verify input:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 1px;
+  border-color: transparent;
+}
+.pw .verify .btn {
+  grid-column: 1 / -1;
+  justify-self: start;
+  margin-top: 6px;
+}
+.pw .result {
+  margin-top: 16px;
+  min-height: 1.6em;
+  font-size: 15px;
+}
+.pw .result.bad {
+  color: var(--danger);
+}
+
+/* seal: the fold, drawn */
+/* The steps of the fold. Each one lights up while the sheet on the right
+   does it: the same 14 seconds as the fold in Sheet.css, started on the
+   same frame. Without motion, all three read alike. */
+.pw .foldsteps {
+  margin-top: 22px;
+  list-style: none;
+  padding: 0;
+  display: grid;
+  counter-reset: fold;
+  font-size: 16px;
+}
+.pw .foldsteps li {
+  counter-increment: fold;
+  position: relative;
+  padding: 12px 0 12px 42px;
+  border-top: 1px solid var(--line);
+  color: var(--text);
+}
+.pw .foldsteps li::before {
+  content: counter(fold);
+  position: absolute;
+  left: 0;
+  top: 11px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid var(--line-2);
+  display: grid;
+  place-items: center;
+  font: 600 13px/1 var(--f-ui);
+  color: var(--text);
+}
+.pw .fold-pause {
+  margin-top: 18px;
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  /* longhands: a shorthand with no name is read as "none" by the minifier */
+  .pw .foldsteps li,
+  .pw .foldsteps li::before {
+    animation-duration: 14s;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+  }
+  .pw .foldsteps li:nth-child(1) {
+    animation-name: pw-step-1;
+  }
+  .pw .foldsteps li:nth-child(1)::before {
+    animation-name: pw-dot-1;
+  }
+  .pw .foldsteps li:nth-child(2) {
+    animation-name: pw-step-2;
+  }
+  .pw .foldsteps li:nth-child(2)::before {
+    animation-name: pw-dot-2;
+  }
+  .pw .foldsteps li:nth-child(3) {
+    animation-name: pw-step-3;
+  }
+  .pw .foldsteps li:nth-child(3)::before {
+    animation-name: pw-dot-3;
+  }
+  .pw main.fold-paused .foldsteps li,
+  .pw main.fold-paused .foldsteps li::before {
+    animation-play-state: paused;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pw .fold-pause {
+    display: none;
+  }
+}
+/* 1: 4% to 26%, the middle panel goes back. 2: 26% to 50%, the last panel
+   over the words. 3: 50% to 88%, the tape, and the packet turned round. */
+@keyframes pw-step-1 {
+  0%, 2%, 28%, 100% { color: var(--muted); }
+  4%, 26% { color: var(--text); }
+}
+@keyframes pw-dot-1 {
+  0%, 2%, 28%, 100% { background-color: transparent; border-color: var(--line-2); color: var(--muted); }
+  4%, 26% { background-color: var(--gold); border-color: var(--gold); color: var(--on-gold); }
+}
+@keyframes pw-step-2 {
+  0%, 26%, 52%, 100% { color: var(--muted); }
+  28%, 50% { color: var(--text); }
+}
+@keyframes pw-dot-2 {
+  0%, 26%, 52%, 100% { background-color: transparent; border-color: var(--line-2); color: var(--muted); }
+  28%, 50% { background-color: var(--gold); border-color: var(--gold); color: var(--on-gold); }
+}
+@keyframes pw-step-3 {
+  0%, 50%, 90%, 100% { color: var(--muted); }
+  52%, 88% { color: var(--text); }
+}
+@keyframes pw-dot-3 {
+  0%, 50%, 90%, 100% { background-color: transparent; border-color: var(--line-2); color: var(--muted); }
+  52%, 88% { background-color: var(--gold); border-color: var(--gold); color: var(--on-gold); }
+}
+
+/* ---------- behind the first two steps: the molecules ---------- */
+.pw .molecules {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+.pw .molecules canvas,
+.pw .molecules .guilloche {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.pw .molecules canvas.is-off {
+  display: none;
+}
+.pw .molecules .guilloche path {
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 0.6;
+  opacity: 0.07;
+  vector-effect: non-scaling-stroke;
+}
+
+/* ---------- right side ---------- */
+.pw .bench {
+  position: relative;
+  min-width: 0;
+  container-type: inline-size;
+}
+.pw .stage {
+  aspect-ratio: 1 / 1;
+  width: min(100%, 560px, calc(100svh - 200px));
+  margin-inline: auto;
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+.pw main[data-step="1"] .stage {
+  touch-action: none;
+  cursor: crosshair;
+}
+/* the shield as a picture, where no molecules are drawn (see ShieldArt) */
+.pw .stage .shield-art {
+  width: 62%;
+  height: auto;
+  display: block;
+}
+@media screen {
+  .pw .bench .sheet-frame {
+    margin: 0 auto;
+    box-shadow: 0 26px 34px rgba(0, 0, 0, 0.5);
+  }
+  /* The folding sheet fits the screen whole, and the folded packet, shown
+     30% larger, fits the width of the bench. A flat shadow under a sheet
+     that turns in 3D would stay behind. */
+  .pw .bench .sheet-frame.is-folding {
+    --packet-zoom: 1.3;
+    width: min(calc(100cqw / 1.3), calc((100svh - var(--nav) - 120px) * 0.707));
+    box-shadow: none;
+  }
+  .pw main.fold-paused .sheet-frame.is-folding,
+  .pw main.fold-paused .sheet-frame.is-folding .sheet {
+    animation-play-state: paused;
+  }
+}
+
+/* ---------- footer ---------- */
+.pw .band {
+  display: block;
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 14px;
+  color: var(--gold);
+  opacity: 0.42;
+}
+.pw .band path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1;
+}
+.pw footer {
+  position: relative;
+  z-index: 1;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+  padding-block: 22px 44px;
+  background: var(--bg);
+}
+.pw footer .wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 32px;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+.pw footer details summary {
+  cursor: pointer;
+  color: var(--text);
+}
+.pw footer details p {
+  margin-top: 8px;
+  max-width: 34em;
+}
+
+/* the page before the generator is ready, or when it did not load */
+.pw-state {
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+.pw-state p {
+  max-width: 34em;
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.5;
+  text-align: center;
+  color: var(--text);
+}
+
+@media (max-width: 1100px) {
+  .pw .hero .wrap {
+    grid-template-columns: minmax(0, 360px) minmax(0, 1fr);
+    gap: 40px;
+  }
+}
+@media (max-width: 960px) {
+  .pw .hero {
+    padding-block: 28px 72px;
+  }
+  .pw .hero .wrap {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+  .pw .desk,
+  .pw main[data-step="0"] .desk,
+  .pw main[data-step="1"] .desk {
+    position: static;
+    align-self: auto;
+  }
+  .pw .prep {
+    margin-top: 22px;
+  }
+  .pw .stage {
+    width: min(100%, 380px, calc(100svh - 330px));
+    min-width: 240px;
+  }
+  .pw .rail li + li::before {
+    width: 14px;
+    margin-inline: 8px;
+  }
+  /* Out of sight, still read out: a step is more than its number. */
+  .pw .rail li:not(.is-current) span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .pw .mix {
+    margin-top: 24px;
+  }
+  .pw .nudge {
+    margin-top: 22px;
+  }
+}
+@media (max-width: 420px) {
+  .pw .brand .lockup {
+    display: none;
+  }
+  .pw .brand .mark {
+    display: block;
+  }
+  .pw .nav .wrap {
+    gap: 10px;
+  }
+  .pw .rail li {
+    gap: 6px;
+  }
+  .pw .rail li + li::before {
+    width: 8px;
+    margin-inline: 5px;
+  }
+  .pw .lang {
+    padding: 0 24px 0 9px;
+    width: 58px;
+  }
+  .pw .verify {
+    grid-template-columns: 1fr;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pw .btn,
+  .pw .prep svg,
+  .pw .netstate,
+  .pw .netstate i,
+  .pw .bar rect {
+    transition: none;
+  }
+  .pw .netstate i {
+    animation: none;
+  }
+}
+/* nothing of the page goes to the printer but the sheet */
+@media print {
+  html,
+  body {
+    background: #fff !important;
+  }
+  .pw .nav,
+  .pw .desk,
+  .pw .stage,
+  .pw .molecules,
+  .pw .band,
+  .pw footer,
+  .pw .skip {
+    display: none !important;
+  }
+  .pw main,
+  .pw .hero,
+  .pw .hero .wrap,
+  .pw .bench {
+    display: block !important;
+    position: static !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    max-width: none !important;
+    min-height: 0 !important;
+    width: auto !important;
+    height: auto !important;
+  }
+}

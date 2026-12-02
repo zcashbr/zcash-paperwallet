@@ -53,8 +53,10 @@ test('the shipped WASM derives the same viewing key as the Rust vector', () => {
   assert.equal(wallet.ufvk, rustVector('get_ufvk()'));
 });
 
-test('the shipped WASM derives the same unified address as the Rust vector', () => {
-  assert.equal(wallet.address, rustVector('get_unified_address(vec![])'));
+// The site prints the Ironwood address: the Orchard receiver alone.
+test('the shipped WASM derives the same Ironwood address as the Rust vector', () => {
+  assert.equal(wallet.address, rustVector('get_ironwood_address()'));
+  assert.equal(wallet.address.length, 106);
 });
 
 test('the shipped WASM takes the birthday from the checkpoint in the source', () => {

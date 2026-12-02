@@ -1,0 +1,41 @@
+/* Colours, typefaces and the few measures the interface and the printed
+   sheet share. Values only: nothing here paints anything, a rule has to use
+   a variable for it to show.
+
+   Two rules the values encode:
+   - one dark for the whole page (--bg), warm and not pure black;
+   - full gold (--gold) is for the main action and the seal. On paper gold
+     is --gold-paper, which stays readable on a light sheet. */
+:root {
+  /* screen */
+  --bg: #0F0E0C;
+  --surface: #191815;
+  --raised: #23211D;
+  --line: rgba(237, 230, 214, 0.12);
+  --line-2: rgba(237, 230, 214, 0.24);
+  --text: #EDE6D6;
+  --muted: #A8A294;
+  --gold: #F4B728;
+  --gold-hi: #F7C547;
+  --gold-lo: #DDA213;
+  --on-gold: #0F0E0C;
+  --danger: #FF8589;
+  --ok: #58D6A0;
+
+  /* paper */
+  --paper: #FBF7EE;
+  --ink: #1A1A1A;
+  --ink-2: #5B6170;
+  --gold-paper: #8A6100;
+  --g-line: #8A6100;
+  --rule: #DDD5C3;
+  --fold: #B9AE96;
+
+  /* type */
+  --f-ui: "Sora", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+
+  /* motion and layout */
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --nav: 56px;
+}

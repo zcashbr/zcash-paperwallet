@@ -12,7 +12,7 @@ vi.mock('./wasm/web', () => ({
   generate_wallet_with_salt: () => ({ from: 'typed wrapper' }),
 }));
 
-vi.mock('./pages/Home', async () => {
+vi.mock('./flow/Flow', async () => {
   const React = await import('react');
   return {
     __esModule: true,

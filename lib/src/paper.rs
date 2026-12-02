@@ -155,6 +155,18 @@ impl PaperWallet {
         ua.encode(&self.network)
     }
 
+    /// The address for the Ironwood pool: a Unified Address with the Orchard
+    /// receiver alone.
+    ///
+    /// Ironwood (NU6.3, mainnet height 3_428_143) reuses the Orchard receiver:
+    /// since its activation a payment to that receiver lands in the Ironwood
+    /// pool. With no other receiver this is the shortest Unified Address there
+    /// is, 106 characters, and the smallest QR code. A sender that supports
+    /// only transparent or Sapling addresses cannot pay it.
+    pub fn get_ironwood_address(&self) -> String {
+        self.get_unified_address(vec!["transparent".to_string(), "sapling".to_string()])
+    }
+
     /// The block height a restored wallet scans from. See `checkpoint`.
     pub fn get_estimated_birthday(&self) -> u32 {
         self.birthday.into()
@@ -171,6 +183,20 @@ mod tests {
         let wallet = PaperWallet::new("main", None, None);
         assert!(wallet.is_ok(), "PaperWallet creation failed.");       
         assert!(!wallet.unwrap().seed_phrase.is_empty(), "PaperWallet creation failed: No mnemonic phrase.");       
+    }
+
+    // Every address with the Orchard receiver alone has the same length:
+    // one 43 byte receiver, its typecode and length, and the 16 byte padding.
+    #[test]
+    fn the_ironwood_address_is_the_orchard_receiver_alone_in_106_characters() {
+        for _ in 0..5 {
+            let wallet = PaperWallet::new("main", None, None).unwrap();
+            let address = wallet.get_ironwood_address();
+            assert_eq!(address.len(), 106, "{address}");
+            assert!(address.starts_with("u1"));
+            assert_eq!(address, wallet.get_unified_address(vec!["transparent".to_string(), "sapling".to_string()]));
+            assert!(address.len() < wallet.get_unified_address(vec![]).len());
+        }
     }
 
     #[test]
@@ -203,6 +229,9 @@ mod tests {
 
         // Test unified address (orchard)
         assert_eq!(wallet.get_unified_address(vec!["transparent".to_string(), "sapling".to_string()]), "u14yht53hcrwp5rxut348ll74n0j7uznf9cwgw9wml58nkwvaxseyh5sydk37s3p4kh52jcgduy2dfaqejxuazrvnekt7qp0j48c4ds5yr");
+
+        // Test the Ironwood address: the Orchard receiver alone
+        assert_eq!(wallet.get_ironwood_address(), "u14yht53hcrwp5rxut348ll74n0j7uznf9cwgw9wml58nkwvaxseyh5sydk37s3p4kh52jcgduy2dfaqejxuazrvnekt7qp0j48c4ds5yr");
 
         // Test unified address (sapling + orchard)
         assert_eq!(wallet.get_unified_address(vec!["transparent".to_string()]), "u1996cta53mcpx59r5g05yzdl3h74cynx4fjykufa7wwu60tvmrvt3ex742f8tlay6733lygfsfnuyaz6m2gsqm6fxgj0datfg5qr7vtw4sjcenqf4sxvy9nzsl27x7jqw8q72c39jfa32ux62yv00d3n4h7guzjnmcdk550etucauwmqk");

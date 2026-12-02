@@ -15,8 +15,9 @@ test('says so when the wallet generator does not load', async () => {
   const alert = await screen.findByRole('alert');
   expect(alert).toHaveTextContent(/did not load/i);
   expect(alert).toHaveTextContent(/no wallet was made/i);
-  expect(screen.queryByText('Loading...')).not.toBeInTheDocument();
-  expect(screen.queryByText(/move your mouse/i)).not.toBeInTheDocument();
+  expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  expect(screen.queryByText(/Keep your ZEC/i)).not.toBeInTheDocument();
+  expect(screen.queryByRole('button')).not.toBeInTheDocument();
 });
 
 // The same message covers a file that did not arrive, so it cannot put the

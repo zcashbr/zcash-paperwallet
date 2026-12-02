@@ -1,0 +1,844 @@
+/* The printed sheet: one A4 page that folds in three.
+   Measures are in millimetres and points because the paper is the real
+   thing; on screen the whole sheet is scaled down to fit (see .sheet-frame).
+
+   Panel A ends up outside and can be shown: the address. Panels B and C
+   face each other inside the fold: the recovery phrase and the viewing key.
+
+   Every rule is under .sheet or .sheet-frame, so nothing leaks to or from
+   the rest of the page; the one exception is the page size for printing. */
+
+.sheet-frame {
+  position: relative;
+  /* A length, not a percentage: inside a container that shrinks to its
+     content, 100% of nothing is nothing and the sheet would vanish. */
+  width: 210mm;
+  max-width: 100%;
+  aspect-ratio: 210 / 297;
+  margin: 0 auto 24px;
+  overflow: hidden;
+  border-radius: 2px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.22);
+}
+.sheet-frame .sheet {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: top left;
+  transform: scale(var(--sheet-scale, 1));
+}
+
+.sheet,
+.sheet * {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+.sheet {
+  width: 210mm;
+  height: 297mm;
+  position: relative;
+  overflow: hidden;
+  color: var(--ink);
+  font-family: var(--f-ui);
+  text-align: left;
+  -webkit-font-smoothing: antialiased;
+}
+/* black and white printing: every colour of the sheet becomes a grey, so
+   that no colour ink is asked for. A test reads every element. */
+.sheet.mono-ink {
+  --ink-2: #555;
+  --g-line: #000;
+  --gold-paper: #000;
+  --fold: #8C8C8C;
+  --rule: #CFCFCF;
+}
+
+.sheet .panel {
+  position: relative;
+  height: 99mm;
+  background: var(--paper);
+  overflow: hidden;
+}
+.sheet .panel svg.g {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.sheet .panel svg.g path {
+  fill: none;
+  stroke: var(--g-line);
+}
+
+.sheet .fold-line {
+  position: relative;
+  height: 0;
+  z-index: 3;
+}
+.sheet .fold-line::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -0.15mm;
+  border-top: 0.3mm dashed var(--fold);
+}
+.sheet .fold-line span {
+  position: absolute;
+  left: 12mm;
+  top: -1.8mm;
+  background: var(--paper);
+  padding: 0 1.6mm;
+  font: 400 7pt/1 var(--f-ui);
+  color: var(--ink-2);
+}
+
+.sheet .micro {
+  position: absolute;
+  left: 12mm;
+  right: 12mm;
+  bottom: 6.4mm;
+  white-space: nowrap;
+  overflow: hidden;
+  font: 500 4.6pt/1 var(--f-mono);
+  letter-spacing: 0.35pt;
+  color: var(--gold-paper);
+  opacity: 0.85;
+}
+.sheet .p-title {
+  font: 600 17pt/1.1 var(--f-ui);
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+.sheet .p-text {
+  font: 400 9.4pt/1.42 var(--f-ui);
+  color: var(--ink-2);
+}
+.sheet .p-cap {
+  font: 600 7.6pt/1.2 var(--f-ui);
+  color: var(--ink-2);
+}
+.sheet .field {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: end;
+  gap: 2mm;
+  font: 400 7.6pt/1 var(--f-ui);
+  color: var(--ink-2);
+}
+.sheet .field i {
+  display: block;
+  border-bottom: 0.25mm solid var(--ink);
+  height: 5mm;
+}
+
+/* ---- panel A, outside: receive ---- */
+.sheet .pa {
+  display: grid;
+  grid-template-columns: 62mm minmax(0, 1fr) 38mm;
+  grid-template-rows: auto minmax(0, 1fr);
+  column-gap: 7mm;
+  row-gap: 1mm;
+  padding: 11.4mm 12mm 9mm;
+}
+.sheet .p-head {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4mm;
+  font: 600 8pt/1 var(--f-ui);
+  color: var(--ink);
+}
+.sheet .p-head .mono {
+  font: 500 6.6pt/1.3 var(--f-mono);
+  color: var(--ink-2);
+  max-width: 58mm;
+  text-align: end;
+}
+.sheet .seal {
+  position: relative;
+  width: 62mm;
+  height: 62mm;
+  align-self: center;
+}
+.sheet .seal .rosette {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.sheet .seal .rosette path {
+  fill: none;
+  stroke: var(--g-line);
+}
+.sheet .seal .rosette circle {
+  fill: var(--g-line);
+}
+.sheet .seal .zcash-mark {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 14.4mm;
+  height: 14.4mm;
+  margin: -7.2mm 0 0 -7.2mm;
+  display: block;
+  color: #F4B728;
+}
+.sheet.mono-ink .seal .zcash-mark {
+  color: #000;
+}
+.sheet .pa .copy {
+  align-self: center;
+  display: grid;
+  gap: 2.4mm;
+  min-width: 0;
+}
+/* The Ironwood address has 106 characters: 14 groups, four lines. One with
+   every receiver (213 characters, 27 groups, seven lines) still fits.
+   Each line has its number in the margin and a rule under it, so the groups
+   read as lines of text, not as a table of columns. The numbers come from a
+   counter: copying the address takes none of them. */
+.sheet .addr {
+  margin-top: 1mm;
+  display: grid;
+  counter-reset: addr-line;
+  font: 500 8.8pt/1.2 var(--f-mono);
+  color: var(--ink);
+}
+.sheet .addr-line {
+  counter-increment: addr-line;
+  display: flex;
+  align-items: baseline;
+  gap: 2mm;
+  padding: 0.7mm 0 0.6mm;
+  border-bottom: 0.2mm dotted var(--ink-2);
+}
+.sheet .addr-line::before {
+  content: counter(addr-line);
+  width: 2.6mm;
+  flex: none;
+  font: 600 6pt/1 var(--f-ui);
+  color: var(--ink-2);
+}
+.sheet .pa .field {
+  margin-top: 2.4mm;
+}
+.sheet .pa .qr {
+  align-self: center;
+  display: grid;
+  gap: 2mm;
+  justify-items: center;
+}
+.sheet .pa .qr svg {
+  display: block;
+  width: 38mm;
+  height: 38mm;
+}
+.sheet .pa .qr figcaption {
+  font: 400 7.4pt/1.3 var(--f-ui);
+  color: var(--ink-2);
+  text-align: center;
+}
+.sheet .tab {
+  position: absolute;
+  top: 41mm;
+  width: 3.6mm;
+  height: 21mm;
+  border: 0.3mm dashed var(--ink-2);
+  display: grid;
+  place-items: center;
+  font: 400 6.2pt/1 var(--f-ui);
+  color: var(--ink-2);
+}
+.sheet .tab-l {
+  left: 6.4mm;
+}
+.sheet .tab-r {
+  right: 6.4mm;
+}
+.sheet .tab b {
+  font-weight: 500;
+  writing-mode: vertical-rl;
+}
+
+/* ---- panel B, inside: the secret ---- */
+.sheet .pb {
+  display: grid;
+  grid-template-columns: 54mm minmax(0, 1fr);
+  column-gap: 9mm;
+  padding: 12mm 12mm 10mm;
+  align-items: start;
+}
+.sheet .pb .left {
+  display: grid;
+  gap: 3mm;
+  min-width: 0;
+}
+.sheet .pb .left > *,
+.sheet .pa .copy > *,
+.sheet .pc .cols > *,
+.sheet .howto figure > * {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+.sheet .bday {
+  margin-top: 3mm;
+  border-top: 0.25mm solid var(--ink);
+  padding-top: 3mm;
+  display: grid;
+  gap: 1.2mm;
+}
+.sheet .bday b {
+  font: 500 17pt/1.1 var(--f-mono);
+  letter-spacing: 0.3pt;
+  font-variant-numeric: tabular-nums;
+}
+.sheet .words {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: repeat(6, 11.6mm);
+  grid-auto-flow: column;
+  border-top: 0.25mm solid var(--ink);
+}
+.sheet .words li {
+  display: flex;
+  align-items: center;
+  gap: 2mm;
+  padding-inline: 1.5mm;
+  border-bottom: 0.2mm solid var(--rule);
+}
+.sheet .words li:nth-child(6n) {
+  border-bottom: 0.25mm solid var(--ink);
+}
+.sheet .words .i {
+  flex: none;
+  width: 4.6mm;
+  font: 500 7.2pt/1 var(--f-mono);
+  color: var(--gold-paper);
+  font-variant-numeric: tabular-nums;
+}
+.sheet .words .w-real {
+  font: 600 12pt/1 var(--f-ui);
+  color: var(--ink);
+}
+.sheet .words .w-mask {
+  font: 600 9pt/1 var(--f-ui);
+  letter-spacing: 0.9pt;
+  color: var(--gold-paper);
+}
+/* What the paper says if it comes out with the words still hidden. */
+.sheet .print-fail {
+  display: none;
+}
+/* During a print job the words and the viewing key are in the page, for
+   the printer. They are never painted on the screen: a browser that does
+   not report the end of the job would leave them there to be read. */
+@media screen {
+  .sheet .words .w-real,
+  .sheet .vk-qr svg:not(.vk-mask) {
+    visibility: hidden;
+  }
+}
+
+/* ---- panel C, inside: how to use, and the viewing key ---- */
+.sheet .pc {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 42mm;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  column-gap: 8mm;
+  row-gap: 5mm;
+  padding: 11mm 12mm 17mm;
+}
+.sheet .pc .micro {
+  bottom: 11.6mm;
+}
+.sheet .pc h4 {
+  margin: 0 0 1.6mm;
+  font: 600 11pt/1.2 var(--f-ui);
+  color: var(--ink);
+}
+.sheet .pc .cols {
+  grid-column: 1;
+  grid-row: 1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8mm;
+}
+.sheet .howto {
+  grid-column: 1;
+  grid-row: 2;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5mm;
+  align-items: end;
+}
+.sheet .howto figure {
+  display: grid;
+  gap: 1.6mm;
+}
+.sheet .howto svg {
+  display: block;
+  height: 21mm;
+  width: auto;
+  max-width: 100%;
+  color: var(--ink);
+  overflow: visible;
+}
+.sheet .howto figcaption {
+  font: 400 8pt/1.32 var(--f-ui);
+  color: var(--ink-2);
+}
+.sheet .howto .f-secret {
+  stroke: var(--gold-paper);
+}
+/* The viewing key shows balance and history. It lives on the inside panel
+   and never on panel A, which is what a stranger sees. */
+.sheet .pc .vk {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  display: grid;
+  align-content: start;
+  gap: 1.6mm;
+  min-width: 0;
+}
+.sheet .pc .vk h4 {
+  margin: 0;
+}
+.sheet .pc .vk .p-text {
+  font-size: 8pt;
+  line-height: 1.35;
+  overflow-wrap: break-word;
+}
+.sheet .vk-qr svg {
+  display: block;
+  width: 38mm;
+  height: 38mm;
+}
+.sheet .vk-mask {
+  color: var(--gold-paper);
+}
+.sheet .pc .foot {
+  grid-column: 1 / -1;
+  grid-row: 3;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 6mm;
+  border-top: 0.25mm solid var(--ink);
+  padding-top: 3mm;
+  font: 500 7.2pt/1 var(--f-mono);
+  color: var(--ink);
+}
+.sheet .pc .foot .field {
+  width: 72mm;
+}
+
+/* ---- on a phone: readable panels instead of a miniature. Screen only:
+   the printed page is A4 whatever the device. ---- */
+@media screen and (max-width: 700px) {
+  /* Not while the sheet folds: then it is the A4 miniature (see below). */
+  .sheet-frame:where(:not(.is-folding)) {
+    width: auto;
+    max-width: none;
+    aspect-ratio: auto;
+    overflow: visible;
+  }
+  .sheet-frame:where(:not(.is-folding)) .sheet {
+    position: static;
+    transform: none;
+    width: auto;
+    height: auto;
+  }
+  :where(.sheet-frame:not(.is-folding)) .sheet .panel {
+    height: auto;
+  }
+  :where(.sheet-frame:not(.is-folding)) .sheet .panel svg.g,
+  :where(.sheet-frame:not(.is-folding)) .sheet .tab {
+    display: none;
+  }
+  :where(.sheet-frame:not(.is-folding)) .sheet .micro,
+  :where(.sheet-frame:not(.is-folding)) .sheet .pc .micro {
+    left: 18px;
+    right: 18px;
+    bottom: 10px;
+  }
+  :where(.sheet-frame:not(.is-folding)) .sheet .fold-line span {
+    left: 18px;
+  }
+  :where(.sheet-frame:not(.is-folding)) .sheet .pa {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 18px;
+    padding: 22px 18px 32px;
+  }
+  :where(.sheet-frame:not(.is-folding)) .sheet .p-head {
+    flex-direction: column;
+    gap: 6px;
+  }
+  :where(.sheet-frame:not(.is-folding)) .sheet .p-head .mono {
+    max-width: none;
+    text-align: start;
+  }
+  :where(.sheet-frame:not(.is-folding)) .sheet .seal,
+  :where(.sheet-frame:not(.is-folding)) .sheet .pa .qr {
+    justify-self: center;
+  }
+  :where(.sheet-frame:not(.is-folding)) .sheet .pa .qr svg {
+    width: 52mm;
+    height: 52mm;
+  }
+  :where(.sheet-frame:not(.is-folding)) .sheet .pb {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 20px;
+    padding: 28px 18px 26px;
+  }
+  :where(.sheet-frame:not(.is-folding)) .sheet .words {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(12, 11mm);
+  }
+  :where(.sheet-frame:not(.is-folding)) .sheet .words li:nth-child(6n) {
+    border-bottom: 0.2mm solid var(--rule);
+  }
+  :where(.sheet-frame:not(.is-folding)) .sheet .words li:nth-child(12n) {
+    border-bottom: 0.25mm solid var(--ink);
+  }
+  :where(.sheet-frame:not(.is-folding)) .sheet .pc {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    row-gap: 22px;
+    padding: 28px 18px 34px;
+  }
+  :where(.sheet-frame:not(.is-folding)) .sheet .pc .cols,
+  :where(.sheet-frame:not(.is-folding)) .sheet .howto,
+  :where(.sheet-frame:not(.is-folding)) .sheet .pc .vk,
+  :where(.sheet-frame:not(.is-folding)) .sheet .pc .foot {
+    grid-column: 1;
+    grid-row: auto;
+  }
+  :where(.sheet-frame:not(.is-folding)) .sheet .pc .cols,
+  :where(.sheet-frame:not(.is-folding)) .sheet .howto {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  :where(.sheet-frame:not(.is-folding)) .sheet .howto svg {
+    height: 88px;
+  }
+  :where(.sheet-frame:not(.is-folding)) .sheet .howto figcaption {
+    font-size: 8.4pt;
+    line-height: 1.35;
+  }
+  :where(.sheet-frame:not(.is-folding)) .sheet .pc .vk {
+    justify-items: start;
+    gap: 8px;
+  }
+  :where(.sheet-frame:not(.is-folding)) .sheet .vk-qr svg {
+    width: 52mm;
+    height: 52mm;
+  }
+  :where(.sheet-frame:not(.is-folding)) .sheet .pc .foot {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+  :where(.sheet-frame:not(.is-folding)) .sheet .pc .foot .field {
+    width: auto;
+  }
+}
+
+/* ---- folding itself, on the last step: screen only ----
+   The panels turn about their top edges, as the paper does. B turns back
+   behind A; C, hinged to B, turns over B's words. The angles are animated
+   once, on the sheet, and every part reads them, so nothing drifts apart.
+   Each panel hides its back; a blank leaf-back faces the other way. The
+   loop does not unfold: the sealed packet fades out and the flat sheet
+   fades in. The page can show the packet larger with --packet-zoom. */
+@property --fold-1 {
+  syntax: "<angle>";
+  inherits: true;
+  initial-value: 0deg;
+}
+@property --fold-2 {
+  syntax: "<angle>";
+  inherits: true;
+  initial-value: 0deg;
+}
+@property --tip {
+  syntax: "<angle>";
+  inherits: true;
+  initial-value: 0deg;
+}
+@property --turn {
+  syntax: "<angle>";
+  inherits: true;
+  initial-value: 0deg;
+}
+@property --lift {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0mm;
+}
+@property --zoom {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+@property --tape {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+.sheet .leaf-back,
+.sheet .tapes {
+  display: none;
+}
+@media screen {
+  .sheet-frame.is-folding {
+    width: 210mm;
+    max-width: 100%;
+    aspect-ratio: 210 / 297;
+    overflow: visible;
+    perspective: 2600px;
+    animation: sheet-fade 14s linear infinite;
+  }
+  .sheet-frame.is-folding .sheet {
+    position: absolute;
+    width: 210mm;
+    height: 297mm;
+    overflow: visible;
+    transform-style: preserve-3d;
+    /* the scale that fits the frame, then the turn about the centre */
+    transform: scale(var(--sheet-scale, 1)) translate(105mm, 148.5mm) translateY(var(--lift)) scale(var(--zoom))
+      rotateX(var(--tip)) rotateY(var(--turn)) translate(-105mm, -148.5mm);
+    animation: sheet-fold 14s var(--ease, ease) infinite;
+  }
+  .sheet-frame.is-folding .fold-line {
+    display: none;
+  }
+  .sheet-frame.is-folding .panel,
+  .sheet-frame.is-folding .leaf-back {
+    backface-visibility: hidden;
+    transform-origin: 50% 0;
+  }
+  .sheet-frame.is-folding .pb,
+  .sheet-frame.is-folding .back-b {
+    transform: translateZ(-0.6mm) rotateX(var(--fold-1));
+  }
+  .sheet-frame.is-folding .pc,
+  .sheet-frame.is-folding .back-c {
+    transform: translateY(-99mm) translateZ(-0.6mm) rotateX(var(--fold-1)) translateY(99mm) translateZ(0.6mm)
+      rotateX(var(--fold-2));
+  }
+  .sheet-frame.is-folding .leaf-back {
+    display: block;
+    position: absolute;
+    left: 0;
+    width: 100%;
+    height: 99mm;
+    background: linear-gradient(160deg, #FBF8F1, #E9E3D6);
+  }
+  .sheet-frame.is-folding .back-a {
+    top: 0;
+    transform: rotateY(180deg);
+  }
+  .sheet-frame.is-folding .back-b {
+    top: 99mm;
+    transform: translateZ(-0.6mm) rotateX(var(--fold-1)) rotateY(180deg);
+  }
+  .sheet-frame.is-folding .back-c {
+    top: 198mm;
+    transform: translateY(-99mm) translateZ(-0.6mm) rotateX(var(--fold-1)) translateY(99mm) translateZ(0.6mm)
+      rotateX(var(--fold-2)) rotateY(180deg);
+  }
+  .sheet-frame.is-folding .tapes {
+    display: block;
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 99mm;
+    transform: translateZ(0.4mm);
+    backface-visibility: hidden;
+    pointer-events: none;
+  }
+  /* over the seal marks of panel A, wrapping the side edges */
+  .sheet-frame.is-folding .tape {
+    position: absolute;
+    top: 36mm;
+    width: 14mm;
+    height: 31mm;
+    opacity: var(--tape);
+    background: linear-gradient(90deg, rgba(255, 240, 200, 0.62), rgba(255, 248, 226, 0.9) 45%, rgba(255, 240, 200, 0.62));
+    box-shadow: 0 0 0 0.2mm rgba(150, 120, 60, 0.35);
+  }
+  .sheet-frame.is-folding .tape-l {
+    left: -2mm;
+  }
+  .sheet-frame.is-folding .tape-r {
+    right: -2mm;
+  }
+}
+@media screen and (prefers-reduced-motion: reduce) {
+  /* folded, taped and still */
+  .sheet-frame.is-folding,
+  .sheet-frame.is-folding .sheet {
+    animation: none;
+  }
+  .sheet-frame.is-folding .sheet {
+    --fold-1: -180deg;
+    --fold-2: 180deg;
+    --tape: 1;
+    --lift: 99mm;
+    --zoom: var(--packet-zoom, 1);
+    --tip: 10deg;
+    --turn: -22deg;
+  }
+}
+/* 0-8% flat, turning to show depth; 8-24% B goes back while the sheet
+   comes down; 28-46% C goes over the words, the packet to the middle; 50-56% the tape; 58-82% the
+   packet turned round, back and front; 84-90% it fades out, comes back
+   flat at 88%, and fades in by 97%. */
+@keyframes sheet-fold {
+  0% {
+    --tip: 0deg;
+    --turn: 0deg;
+    --lift: 0mm;
+    --zoom: 0.9;
+  }
+  6%,
+  8% {
+    --tip: 16deg;
+    --turn: -20deg;
+    --lift: 0mm;
+    --zoom: 0.9;
+  }
+  /* B behind A, C standing above it: the sheet comes down to make room */
+  24%,
+  28% {
+    --tip: 16deg;
+    --turn: -20deg;
+    --lift: 148.5mm;
+    --zoom: 0.9;
+  }
+  46% {
+    --tip: 14deg;
+    --turn: -24deg;
+    --lift: 99mm;
+    --zoom: var(--packet-zoom, 1);
+  }
+  58% {
+    --tip: 10deg;
+    --turn: -22deg;
+    --lift: 99mm;
+    --zoom: var(--packet-zoom, 1);
+  }
+  68%,
+  74% {
+    --tip: 8deg;
+    --turn: -200deg;
+    --lift: 99mm;
+    --zoom: var(--packet-zoom, 1);
+  }
+  82%,
+  88% {
+    --tip: 0deg;
+    --turn: -360deg;
+    --lift: 99mm;
+    --zoom: var(--packet-zoom, 1);
+  }
+  88.01%,
+  100% {
+    --tip: 0deg;
+    --turn: 0deg;
+    --lift: 0mm;
+    --zoom: 0.9;
+  }
+  0%,
+  8% {
+    --fold-1: 0deg;
+  }
+  24%,
+  88% {
+    --fold-1: -180deg;
+  }
+  88.01%,
+  100% {
+    --fold-1: 0deg;
+  }
+  0%,
+  28% {
+    --fold-2: 0deg;
+  }
+  46%,
+  88% {
+    --fold-2: 180deg;
+  }
+  88.01%,
+  100% {
+    --fold-2: 0deg;
+  }
+  0%,
+  50% {
+    --tape: 0;
+  }
+  56%,
+  84% {
+    --tape: 1;
+  }
+  88%,
+  100% {
+    --tape: 0;
+  }
+}
+@keyframes sheet-fade {
+  0%,
+  84% {
+    opacity: 1;
+  }
+  88%,
+  90% {
+    opacity: 0;
+  }
+  97%,
+  100% {
+    opacity: 1;
+  }
+}
+
+/* ---- on paper: one sheet, one page, edge to edge ---- */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 0;
+  }
+  .sheet-frame {
+    width: 210mm;
+    height: 297mm;
+    aspect-ratio: auto;
+    margin: 0;
+    border-radius: 0;
+    box-shadow: none;
+    break-inside: avoid;
+  }
+  .sheet-frame .sheet {
+    position: static;
+    transform: none;
+    --paper: #fff;
+  }
+  .sheet .print-fail {
+    display: block;
+    position: absolute;
+    left: 78mm;
+    right: 14mm;
+    top: 36mm;
+    z-index: 4;
+    padding: 5mm 6mm;
+    border: 0.6mm solid #000;
+    background: #fff;
+    font: 600 13pt/1.3 var(--f-ui);
+    color: #000;
+    text-align: center;
+  }
+}

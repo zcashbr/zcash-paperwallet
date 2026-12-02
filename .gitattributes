@@ -1,2 +1,5 @@
 # Shell scripts run under bash, which stops on a carriage return.
 *.sh text eol=lf
+
+# Logo files are pinned by hash in a test: git must not rewrite their line endings.
+web/react-app/src/design/brand/**/*.svg -text

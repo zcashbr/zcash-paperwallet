@@ -1,21 +1,27 @@
 import React from "react";
-import { BrowserRouter as Router, Route, Routes } from "react-router-dom";
-import Navbar from "./components/Navbar";
-import Home from "./pages/Home";
-import About from "./pages/About";
-import { loadTemplate } from "./components/template";
+import Flow from "./flow/Flow";
+import { loadFonts } from "./design/fonts";
+import { languageFromEnvironment, translate } from "./i18n";
 import initWasm, { generate_wallet_with_salt } from "./wasm/web";
+import "./flow/flow.css";
 
 function App() {
   const [wasm, setWasm] = React.useState(null);
   const [loadFailed, setLoadFailed] = React.useState(false);
+  const [language] = React.useState(() => languageFromEnvironment());
 
   React.useEffect(() => {
-    // Fetch the card template now, while the page is still loading. Someone
-    // careful switches the network off before generating, and the image
-    // mode has nothing to draw on without it. If it fails, that mode shows
-    // text. (This page does not give that advice yet.)
-    loadTemplate().catch(() => {});
+    // The site is one page. An old link to /about, or any other path, lands
+    // on it; the address is put right without loading anything.
+    if (window.location.pathname !== "/") {
+      window.history.replaceState(null, "", "/" + window.location.search);
+    }
+
+    // Ask for the typefaces now, while the page is still loading. Someone
+    // careful switches the network off before generating, and nothing may
+    // be fetched after that. The sheet itself is drawn from what the page
+    // already holds: it needs no image.
+    loadFonts();
 
     const loadWasm = async () => {
       try {
@@ -38,26 +44,21 @@ function App() {
 
   if (loadFailed) {
     return (
-      <div className="load-error" role="alert">
-        The wallet generator did not load. No wallet was made. Reload the
-        page. If it happens again, update the browser or use another one.
+      <div className="pw-state" lang={language}>
+        <p role="alert">{translate(language, "load_failed")}</p>
       </div>
     );
   }
 
   if (!wasm) {
-    return <div>Loading...</div>;
+    return (
+      <div className="pw-state" lang={language}>
+        <p role="status">{translate(language, "loading")}</p>
+      </div>
+    );
   }
 
-  return (
-    <Router>
-      <Navbar />
-      <Routes>
-        <Route path="/" element={<Home wasm={wasm} />} />
-        <Route path="/about" element={<About />} />
-      </Routes>
-    </Router>
-  );
+  return <Flow wasm={wasm} />;
 }
 
 export default App;
