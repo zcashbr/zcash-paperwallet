@@ -2,6 +2,8 @@
 
 A simple Rust-based application to generate Zcash paper wallets, supporting Unified Addresses (UA) with options to exclude specific receivers.
 
+**Web version:** [zecpaperwallet.com](https://zecpaperwallet.com). It runs entirely in your browser, with the same Rust code compiled to WebAssembly.
+
 ## Usage
 
 ## Arguments
@@ -60,7 +62,7 @@ curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
 
 ```bash
 # Clone the repository
-git clone https://github.com/james-katz/zcash-paperwallet.git
+git clone https://github.com/zcashbr/zcash-paperwallet.git
 
 cd zcash-paperwallet
 
@@ -108,3 +110,7 @@ The threat model, what was fixed and what is still open: `doc/security.md`.
 
 ## Disclaimer
 This software is open-source and provided "as is" without any warranty. Use it at your own risk. The developers are not responsible for any loss, damage, or liability arising from the use of this software. Always verify the security of your environment and handle private keys and sensitive data with caution.
+
+## License
+
+[MIT](LICENSE). Maintained by [Zcash Brasil](https://github.com/zcashbr).
