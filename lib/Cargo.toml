@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2021"
 
 [dependencies]
-bip0039 = "0.12.0"
+bip0039 = "0.14.2"
 orchard = { version = "0.10.1", default-features = false, features = ["circuit"] }
 zcash_client_backend = { version = "0.15.0", default-features = false, features = ["transparent-inputs", "orchard"] }
 zcash_primitives = { version = "0.20.0", default-features = false, features = ["transparent-inputs"] }
