@@ -6,7 +6,7 @@ edition = "2021"
 [dependencies]
 bip0039 = "0.12.0"
 orchard = { version = "0.10.1", default-features = false, features = ["circuit"] }
-zcash_client_backend = { version = "0.15.0", default-features = false, features = ["transparent-inputs", "orchard"] }
+zcash_client_backend = { version = "0.24.0", default-features = false, features = ["transparent-inputs", "orchard"] }
 zcash_primitives = { version = "0.20.0", default-features = false, features = ["transparent-inputs"] }
 sapling = { package = "sapling-crypto", version = "0.3", default-features = false }
 textwrap = "0.16.1"
