@@ -9,6 +9,7 @@ import test from 'node:test';
 
 import {
   CHECKPOINT_FILE,
+  SOURCES,
   ageInDays,
   checkAge,
   daysBetween,
@@ -43,6 +44,21 @@ test('reads the checkpoint that is committed in checkpoint.rs', () => {
 
 test('keeps the lower height when the sources agree', () => {
   assert.equal(pickHeight([3_580_612, 3_580_609]), 3_580_609);
+});
+
+test('reads the height out of each source answer', () => {
+  const answers = {
+    'api.blockchair.com': { data: { best_block_height: 3_580_611 } },
+    'mainnet.zcashexplorer.app': { blocks: 3_580_612 },
+    'api.zecblock.com': { data: { blocks: 3_580_609, height: 3_580_609 } },
+  };
+  assert.deepEqual(
+    SOURCES.map((source) => source.name),
+    Object.keys(answers)
+  );
+  const heights = SOURCES.map((source) => source.height(answers[source.name]));
+  assert.deepEqual(heights, [3_580_611, 3_580_612, 3_580_609]);
+  assert.equal(pickHeight(heights), 3_580_609);
 });
 
 test('fails when the sources disagree', () => {

@@ -6,8 +6,8 @@
 //   node scripts/update-checkpoint.mjs --check --max-age-days 14
 //   add --file <path> to work on another copy of the constants (the tests do)
 //
-// The tip is read from two independent explorers. They must agree within a
-// few blocks, the lower height is kept, and the checkpoint never moves back.
+// The tip is read from three independent explorers. They must agree within a
+// few blocks, the lowest height is kept, and the checkpoint never moves back.
 // In one run it never moves further ahead than MAX_BLOCKS_PER_DAY allows for
 // the days gone by plus one, and --check fails on a checkpoint dated in the
 // future. Run `cargo test` after it: the anchor test bounds the total.
@@ -35,6 +35,11 @@ export const SOURCES = [
     name: 'mainnet.zcashexplorer.app',
     url: 'https://mainnet.zcashexplorer.app/api/v1/blockchain-info',
     height: (body) => body.blocks,
+  },
+  {
+    name: 'api.zecblock.com',
+    url: 'https://api.zecblock.com/v1/network/info',
+    height: (body) => body.data.height,
   },
 ];
 
